@@ -32,10 +32,11 @@ publishing {
         }
     }
 }
+def snapshot = version.toString().endsWith('-SNAPSHOT')
 tasks.withType(PublishToMavenRepository).configureEach {
     doFirst {
         if (System.getenv('GITHUB_EVENT_NAME') != 'push' || System.getenv('GITHUB_REF') != 'refs/heads/main'
-                || !project.version.toString().endsWith('-SNAPSHOT')) {
+                || !snapshot) {
             throw new GradleException('Publish snapshots from the main push workflow only.')
         }
     }

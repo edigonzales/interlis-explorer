@@ -89,12 +89,12 @@ def detectPlatform = { ->
 }
 def platform = detectPlatform()
 def unsupportedPlatform = "${System.getProperty('os.name')} ${System.getProperty('os.arch')}"
-def archiveFileName = platform == null ? null : "dbeaver-ce-${dbeaverVersion}-${platform.id}.${platform.extension}"
-def downloadUrl = archiveFileName == null ? null : "${dbeaverBaseUrl}/${archiveFileName}"
+def targetArchiveName = platform == null ? null : "dbeaver-ce-${dbeaverVersion}-${platform.id}.${platform.extension}"
+def downloadUrl = targetArchiveName == null ? null : "${dbeaverBaseUrl}/${targetArchiveName}"
 def provisionDir = rootProject.layout.buildDirectory.dir(
         "dbeaver-target/${dbeaverVersion}/${platform == null ? 'unsupported' : platform.id}")
 def archiveFile = rootProject.layout.buildDirectory.file(
-        "dbeaver-target/downloads/${archiveFileName == null ? 'unsupported' : archiveFileName}")
+        "dbeaver-target/downloads/${targetArchiveName == null ? 'unsupported' : targetArchiveName}")
 def provisionedTargetHome = provisionDir.map { directory ->
     new File(directory.asFile, platform != null && platform.mac ? 'DBeaver.app/Contents/Eclipse' : 'dbeaver')
 }
@@ -451,9 +451,11 @@ def framework = fileTree(targetPlugins) {
 }
 def javaVersion = JavaLanguageVersion.of(25)
 interface Toolchains {
+    @Inject FileSystemOperations getFiles()
     @Inject JavaToolchainService getJavaToolchains()
 }
-def toolchains = objects.newInstance(Toolchains).javaToolchains
+def services = objects.newInstance(Toolchains)
+def toolchains = services.javaToolchains
 def jdk = toolchains.launcherFor { it.languageVersion.set(javaVersion) }
 
 tasks.withType(JavaCompile).configureEach {
@@ -477,9 +479,15 @@ def compilePlugin = tasks.register('compilePlugin', JavaCompile) {
 }
 
 def bundleManifest = layout.projectDirectory.file('META-INF/MANIFEST.MF')
-def bundleVersion = bundleManifest.asFile.withInputStream {
+def baseVersion = bundleManifest.asFile.withInputStream {
     new Manifest(it).mainAttributes.getValue('Bundle-Version')
 }
+// Fixed-width qualifiers keep OSGi's lexical ordering across CI builds and retries.
+def qualifier = providers.gradleProperty('p2Qualifier').orNull
+if (qualifier != null && !(qualifier ==~ /[A-Za-z0-9_-]+/)) {
+    throw new GradleException('p2Qualifier must be a non-empty OSGi version qualifier.')
+}
+def bundleVersion = qualifier == null ? baseVersion : "${baseVersion}.${qualifier}".toString()
 def bundleJar = tasks.register('bundleJar', Jar) {
     archiveBaseName = 'guru.interlis.dbeaver'
     archiveVersion = bundleVersion
@@ -488,7 +496,13 @@ def bundleJar = tasks.register('bundleJar', Jar) {
     from(compilePlugin) { include '**/*.class' }
     from 'plugin.xml'
     into('lib') { from configurations.pluginRuntime }
-    manifest.from(bundleManifest)
+    inputs.property('bundleVersion', bundleVersion)
+    manifest.from(bundleManifest) {
+        eachEntry { entry ->
+            if (entry.key == 'Bundle-Version') entry.value = bundleVersion
+        }
+    }
+    manifest.attributes('Git-Commit': rootProject.ext.buildRevision)
     // Keep the class path in sync with the resolved private runtime, including transitive JARs.
     manifest.attributes('Bundle-ClassPath': configurations.pluginRuntime.elements.map { jars ->
         (['.'] + jars.collect { "lib/${it.asFile.name}" }.sort()).join(',')
@@ -538,7 +552,11 @@ tasks.register('pluginTest', Test) {
 
 def publisherSource = tasks.register('stagePublisherSource', Sync) {
     from(bundleJar) { into 'plugins' }
-    from('feature/feature.xml') { into "features/guru.interlis.dbeaver.feature_${bundleVersion}" }
+    inputs.property('bundleVersion', bundleVersion)
+    from('feature/feature.xml') {
+        into "features/guru.interlis.dbeaver.feature_${bundleVersion}"
+        filter { String line -> line.replace('@bundleVersion@', bundleVersion) }
+    }
     into layout.buildDirectory.dir('publisher/source')
 }
 
@@ -560,8 +578,8 @@ def p2Repository = tasks.register('p2Repository', Exec) {
         def launcher = targetBundle(home, 'org.eclipse.equinox.launcher')
         def config = targetConfiguration.get()
         def configCopy = new File(temporaryDir, 'configuration')
-        project.delete(configCopy, repositoryDir.get().asFile)
-        project.copy {
+        services.files.delete { delete configCopy, repositoryDir.get().asFile }
+        services.files.copy {
             from config
             include configFiles
             into configCopy
@@ -574,6 +592,12 @@ def p2Repository = tasks.register('p2Repository', Exec) {
                 '-artifactRepository', site, '-artifactRepositoryName', 'INTERLIS Object Explorer - artifacts',
                 '-source', publisherSource.get().destinationDir, '-publishArtifacts', '-compress'
     }
+}
+
+tasks.register('p2Zip', Zip) {
+    group = 'distribution'
+    archiveFileName = "interlis-dbeaver-${bundleVersion}.zip"
+    from(p2Repository)
 }
 
 def testInstanceRoot = rootProject.layout.buildDirectory.dir('dbeaver-test')

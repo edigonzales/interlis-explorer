@@ -9,11 +9,12 @@ allprojects {
     version = '0.1.0-SNAPSHOT'
 }
 
-def revision = providers.exec {
+ext.buildRevision = providers.exec {
     commandLine 'git', 'rev-parse', '--verify', 'HEAD'
     ignoreExitValue = true
 }.standardOutput.asText.map { it.trim() ?: 'unknown' }
 
+def revision = rootProject.ext.buildRevision
 configure([project(':interlis-explorer'), project(':interlis-explorer-gui')]) {
     apply plugin: 'java-library'
     apply plugin: 'org.gradlex.java-module-testing'

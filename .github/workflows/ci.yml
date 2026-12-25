@@ -1,0 +1,85 @@
+name: Explorer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explorer-${{ github.event_name }}-${{ github.ref }}
+  queue: max
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Test SDK, Swing and DBeaver and install the feature
+        env:
+          ORG_GRADLE_PROJECT_sogeoMirrorUsername: ${{ github.event_name != 'pull_request' && secrets.SOGEO_MAVEN_MIRROR_USERNAME || '' }}
+          ORG_GRADLE_PROJECT_sogeoMirrorPassword: ${{ github.event_name != 'pull_request' && secrets.SOGEO_MAVEN_MIRROR_PASSWORD || '' }}
+        run: |
+          qualifier=$(printf 'b%010d_%03d' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT")
+          ./gradlew --refresh-dependencies -Pp2Qualifier="$qualifier" check \
+            :interlis-explorer-gui:distZip :interlis-dbeaver:pluginTest \
+            :interlis-dbeaver:p2Zip :interlis-dbeaver:installTestInstance
+          unzip -q interlis-explorer-gui/build/distributions/*.zip -d build/swing
+          build/swing/*/bin/interlis-explorer-gui --version | grep -F "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interlis-explorer
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            interlis-explorer-gui/build/distributions/*.zip
+            interlis-dbeaver/build/distributions/*.zip
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: interlis-dbeaver/build/repository
+      - name: Publish SDK snapshot
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORG_GRADLE_PROJECT_sogeoUsername: ${{ secrets.SOGEO_MAVEN_USERNAME }}
+          ORG_GRADLE_PROJECT_sogeoPassword: ${{ secrets.SOGEO_MAVEN_PASSWORD }}
+          ORG_GRADLE_PROJECT_sogeoMirrorUsername: ${{ secrets.SOGEO_MAVEN_MIRROR_USERNAME }}
+          ORG_GRADLE_PROJECT_sogeoMirrorPassword: ${{ secrets.SOGEO_MAVEN_MIRROR_PASSWORD }}
+        run: |
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 && "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::Refusing to republish an outdated run"
+            exit 1
+          fi
+          ./gradlew :interlis-explorer:publishMavenJavaPublicationToSogeoRepository
+
+  pages:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check that a retried deployment still targets main
+        if: github.run_attempt != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - uses: actions/deploy-pages@v4
+        id: deploy
