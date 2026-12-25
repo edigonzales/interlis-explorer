@@ -564,6 +564,7 @@ def publisherSource = tasks.register('stagePublisherSource', Sync) {
 }
 
 def repositoryDir = layout.buildDirectory.dir('repository')
+def siteFiles = files('site/index.html', 'icons/interlis-database-large.svg')
 def p2Repository = tasks.register('p2Repository', Exec) {
     group = 'distribution'
     description = 'Publishes a local Eclipse p2 repository using the DBeaver target.'
@@ -574,6 +575,7 @@ def p2Repository = tasks.register('p2Repository', Exec) {
     inputs.dir(targetPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(targetConfiguration.map { dir -> configFiles.collect { new File(dir, it) } })
     inputs.property('javaRuntime', jdk.map { it.metadata.javaRuntimeVersion })
+    inputs.files(siteFiles).withPathSensitivity(PathSensitivity.NAME_ONLY)
     outputs.dir(repositoryDir)
     doFirst {
         def home = verifyDbeaverTarget(target.get())
@@ -594,6 +596,12 @@ def p2Repository = tasks.register('p2Repository', Exec) {
                 '-metadataRepository', site, '-metadataRepositoryName', 'INTERLIS Object Explorer - metadata',
                 '-artifactRepository', site, '-artifactRepositoryName', 'INTERLIS Object Explorer - artifacts',
                 '-source', publisherSource.get().destinationDir, '-publishArtifacts', '-compress'
+    }
+    doLast {
+        services.files.copy {
+            from siteFiles
+            into repositoryDir
+        }
     }
 }
 

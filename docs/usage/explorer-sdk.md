@@ -9,8 +9,8 @@ die Laufzeitabhängigkeiten bereit.
 
 ## Maven-Snapshot mit Gradle einbinden
 
-Nach der ersten [Veröffentlichung](../development/ci.md) erhältst du das
-SDK über folgende Gradle-Konfiguration.
+Das [SDK auf SOGEO](https://jars.sogeo.services/snapshots/guru/interlis/interlis-explorer/0.1.0-SNAPSHOT/maven-metadata.xml)
+ist mit folgender Gradle-Konfiguration verfügbar.
 
 ```groovy
 repositories {

@@ -15,8 +15,8 @@ XTF-Datei bis zur IQL-Abfrage und zum Verfolgen einer Referenz.
 Öffne unter Java 25 in DBeaver CE 26.2.4 **Help → Install New Software → Add**.
 Wähle **Archive** für das entpackte CI-Artefakt mit dem darin enthaltenen
 `interlis-dbeaver-*.zip` oder **Local** für den Ordner `interlis-dbeaver/build/repository`.
-Für Online-Updates verwende nach der ersten Pages-Veröffentlichung
-`https://edigonzales.github.io/interlis-explorer/` als Adresse.
+Für Online-Updates verwende die [Update-Site](https://edigonzales.github.io/interlis-explorer/)
+mit der Adresse `https://edigonzales.github.io/interlis-explorer/`.
 Blende bei leerer Liste die Gruppierung nach Kategorien aus.
 Wähle **INTERLIS Object Explorer**, prüfe die angezeigte Quelle und starte
 DBeaver nach der Installation neu. Unter **Help → Check for Updates**
