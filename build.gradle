@@ -1,0 +1,31 @@
+plugins {
+    id 'base'
+    id 'org.gradlex.java-module-testing' version '1.8.1' apply false
+    id 'org.gradlex.extra-java-module-info' version '1.14.2' apply false
+}
+
+allprojects {
+    group = 'guru.interlis'
+    version = '0.1.0-SNAPSHOT'
+}
+
+def revision = providers.exec {
+    commandLine 'git', 'rev-parse', '--verify', 'HEAD'
+    ignoreExitValue = true
+}.standardOutput.asText.map { it.trim() ?: 'unknown' }
+
+configure([project(':interlis-explorer'), project(':interlis-explorer-gui')]) {
+    apply plugin: 'java-library'
+    apply plugin: 'org.gradlex.java-module-testing'
+    apply from: rootProject.file('gradle/java-conventions.gradle')
+    javaModuleTesting.whitebox(testing.suites.test) {
+        requires.add('org.junit.jupiter.api')
+    }
+    testing.suites.test.useJUnitJupiter(rootProject.libs.versions.junit.get())
+    tasks.named('jar') {
+        inputs.property('revision', revision)
+        manifest.attributes('Implementation-Version': project.version, 'Git-Commit': revision)
+    }
+    def verify = tasks.named('check')
+    rootProject.tasks.named("check") { dependsOn verify }
+}

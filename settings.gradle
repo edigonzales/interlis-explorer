@@ -1,0 +1,45 @@
+pluginManagement {
+    def mirrorUser = providers.gradleProperty('sogeoMirrorUsername').getOrElse('')
+    def mirrorPassword = providers.gradleProperty('sogeoMirrorPassword').getOrElse('')
+    if (mirrorUser.isBlank() != mirrorPassword.isBlank()) {
+        throw new GradleException('Set both sogeoMirrorUsername and sogeoMirrorPassword or leave both unset.')
+    }
+
+    settings.ext.addSogeoMirror = { handler ->
+        if (!mirrorUser.isBlank()) {
+            handler.maven {
+                name = 'sogeoMirror'
+                url = uri('https://jars.sogeo.services/maven-all/')
+                authentication { basic(org.gradle.authentication.http.BasicAuthentication) }
+                credentials {
+                    username = mirrorUser
+                    password = mirrorPassword
+                }
+            }
+        }
+    }
+    repositories {
+        settings.ext.addSogeoMirror(delegate)
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'interlisSnapshots'
+                    url = uri('https://jars.sogeo.services/snapshots/')
+                    mavenContent { snapshotsOnly() }
+                }
+            }
+            filter { includeGroup 'guru.interlis' }
+        }
+        settings.ext.addSogeoMirror(delegate)
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'interlis-explorer-build'
+include 'interlis-explorer', 'interlis-explorer-gui', 'interlis-dbeaver'

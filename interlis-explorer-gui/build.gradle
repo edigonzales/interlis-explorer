@@ -9,13 +9,12 @@ application {
 }
 
 dependencies {
-    implementation project(':interlis-model')
-    implementation project(':interlis-repository')
-    implementation project(':interlis-transfer')
+    implementation "guru.interlis:interlis-model:$interlisVersion"
+    implementation "guru.interlis:interlis-repository:$interlisVersion"
+    implementation "guru.interlis:interlis-transfer:$interlisVersion"
     implementation project(':interlis-explorer')
-    implementation project(':interlis-explorer-host')
-    implementation project(':interlis-validation')
-    implementation project(':interlis-validation-jts')
+    implementation "guru.interlis:interlis-validation:$interlisVersion"
+    implementation "guru.interlis:interlis-validation-jts:$interlisVersion"
     implementation 'com.formdev:flatlaf:3.7'
     implementation 'com.fifesoft:rsyntaxtextarea:4.0.1'
     implementation 'com.fifesoft:autocomplete:4.0.0'

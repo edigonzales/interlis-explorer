@@ -1,11 +1,15 @@
-/** Local DuckDB host for INTERLIS transfer objects. */
+/** Model resolution, XTF import, DuckDB storage, inspection and IQL for Explorer clients. */
 module guru.interlis.explorer {
-    requires guru.interlis.model;
-    requires transitive guru.interlis.transfer;
     requires transitive java.sql;
+    requires transitive guru.interlis.model;
+    requires transitive guru.interlis.repository;
+    requires transitive guru.interlis.transfer;
+    requires guru.interlis.compiler;
+    requires guru.interlis.workspace;
     requires guru.interlis.xtf;
     requires com.google.gson;
     requires duckdb.jdbc;
 
     exports guru.interlis.explorer;
+    exports guru.interlis.explorer.host;
 }

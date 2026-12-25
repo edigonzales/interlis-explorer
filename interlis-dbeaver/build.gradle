@@ -30,11 +30,10 @@ configurations {
 }
 
 dependencies {
-    pluginRuntime project(':interlis-explorer-host')
     pluginRuntime project(':interlis-explorer')
-    pluginRuntime project(':interlis-model')
-    pluginRuntime project(':interlis-repository')
-    pluginRuntime project(':interlis-transfer')
+    pluginRuntime "guru.interlis:interlis-model:$interlisVersion"
+    pluginRuntime "guru.interlis:interlis-repository:$interlisVersion"
+    pluginRuntime "guru.interlis:interlis-transfer:$interlisVersion"
     pluginTestCompile platform(libs.junit.bom)
     pluginTestCompile 'org.junit.jupiter:junit-jupiter-api'
     pluginTestRuntime 'org.junit.jupiter:junit-jupiter-engine'

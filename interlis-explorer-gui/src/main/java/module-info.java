@@ -10,7 +10,6 @@ module guru.interlis.explorer.gui {
     requires guru.interlis.repository;
     requires guru.interlis.transfer;
     requires guru.interlis.explorer;
-    requires guru.interlis.explorer.host;
     requires guru.interlis.validation;
     requires guru.interlis.validation.jts;
 }
