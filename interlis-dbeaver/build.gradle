@@ -553,13 +553,18 @@ tasks.register('pluginTest', Test) {
     }
 }
 
-def publisherSource = tasks.register('stagePublisherSource', Sync) {
-    from(bundleJar) { into 'plugins' }
+// A prebuilt feature lets the p2 publisher calculate download checksums for both JARs.
+def featureJar = tasks.register('featureJar', Jar) {
+    archiveFileName = "guru.interlis.dbeaver.feature_${bundleVersion}.jar"
+    destinationDirectory = layout.buildDirectory.dir('libs')
     inputs.property('bundleVersion', bundleVersion)
     from('feature/feature.xml') {
-        into "features/guru.interlis.dbeaver.feature_${bundleVersion}"
         filter { String line -> line.replace('@bundleVersion@', bundleVersion) }
     }
+}
+def publisherSource = tasks.register('stagePublisherSource', Sync) {
+    from(bundleJar) { into 'plugins' }
+    from(featureJar) { into 'features' }
     into layout.buildDirectory.dir('publisher/source')
 }
 
