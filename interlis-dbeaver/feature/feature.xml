@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature id="guru.interlis.dbeaver.feature"
+         label="INTERLIS Object Explorer"
+         version="0.1.0"
+         provider-name="INTERLIS">
+    <requires>
+        <import plugin="org.jkiss.dbeaver.core" version="26.2.4" match="equivalent"/>
+    </requires>
+    <plugin id="guru.interlis.dbeaver"
+            version="0.1.0"
+            unpack="false"/>
+</feature>

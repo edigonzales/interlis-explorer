@@ -1,0 +1,22 @@
+# Exact CRLF/emoji source fixture for revision and navigation contract tests.
+# Preserve the existing Gradle Windows launcher bytes in the Windows templates.
+packaging/windows/*.bat -text whitespace=cr-at-eol
+# Preserve the IANA registry source bytes and its CRLF line endings.
+testdata/reference/character-sets/character-sets-2026-10-02.csv -text whitespace=cr-at-eol,-blank-at-eol
+# Preserve the published INTERLIS 2.4 regression model bytes.
+testdata/conformance/no-oid/CoordSys.ili -text whitespace=cr-at-eol,-blank-at-eol
+testdata/conformance/no-oid/roads/*.ili -text whitespace=cr-at-eol,-blank-at-eol
+testdata/conformance/metamodel/IlisMeta16.ili -text whitespace=cr-at-eol,-blank-at-eol
+# Preserve the original Solothurn regression sources byte for byte.
+testdata/compiler/name-resolution/SO_AGI_Metadata_20230304.ili -text whitespace=-blank-at-eol
+testdata/compiler/name-resolution/SO_AWJF_Gesuchsteller_20210202.ili -text
+# Preserve the pinned Compiler Test Suite controls with only their intended source edits.
+testdata/conformance/normative/originals/*.ili -text whitespace=-blank-at-eol,-blank-at-eof
+testdata/conformance/normative/ili23.XMLGenerator23Test.attribute_GenerateXMLSchemaWithTransientAttribute.ili -text whitespace=-blank-at-eol
+testdata/conformance/normative/ili24.Refhb24Test.roadsExgm2ien.ili -text
+# Keep the bundled reference mapping model byte-identical to the ilitools source.
+interlis-validation-host/src/main/resources/guru/interlis/validation/host/IliVRefData_V1_0.ili -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab
+# Preserve both original DatasetIdx16 catalog models.
+interlis-repository/src/main/resources/guru/interlis/repository/*/DatasetIdx16.ili -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+# Preserve original iox-ili record boundaries, including CRLF.
+interlis-csv/src/test/resources/iox-ili/* -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab

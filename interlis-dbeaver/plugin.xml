@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+    <extension point="org.jkiss.dbeaver.dataSourceProvider">
+        <dataSourceType id="guru.interlis.dbeaver.xtf" label="INTERLIS"
+                        description="Local INTERLIS XTF delivery"
+                        icon="platform:/plugin/org.jkiss.dbeaver.model/icons/tree/database.svg"/>
+        <datasource id="guru.interlis.dbeaver.xtf" label="INTERLIS"
+                    dataSourceType="guru.interlis.dbeaver.xtf" dialect="basic"
+                    class="guru.interlis.dbeaver.datasource.InterlisProvider">
+            <tree path="interlis" label="INTERLIS delivery">
+                <items path="model" label="Models" property="models" icon="#database">
+                    <items path="topic" label="Topics" property="entries" icon="#schema">
+                        <items path="type" label="Object types" property="entries" icon="#table">
+                            <items path="slot" label="Slots" property="entries" icon="#column"/>
+                        </items>
+                    </items>
+                </items>
+            </tree>
+            <drivers managable="false">
+                <driver id="interlis-xtf" label="INTERLIS" description="Local INTERLIS XTF delivery"
+                        categories="embedded,file" embedded="true" anonymous="true" supportsDriverProperties="false"
+                        icon="platform:/plugin/org.jkiss.dbeaver.model/icons/tree/database.svg"/>
+            </drivers>
+        </datasource>
+    </extension>
+    <extension point="org.jkiss.dbeaver.dataSourceConfigurator">
+        <configurator dataSource="guru.interlis.dbeaver.xtf"
+                      class="guru.interlis.dbeaver.datasource.InterlisConnectionPage"/>
+    </extension>
+    <extension point="org.eclipse.ui.views">
+        <view id="guru.interlis.dbeaver.inspector"
+              name="INTERLIS Object Inspector"
+              class="guru.interlis.dbeaver.inspector.ObjectInspectorView"
+              restorable="true"/>
+    </extension>
+    <extension point="org.eclipse.ui.editors">
+        <editor id="guru.interlis.dbeaver.iqlEditor" name="IQL Editor" extensions="iql"
+                default="true" class="guru.interlis.dbeaver.editor.IqlEditor"/>
+    </extension>
+    <extension point="org.eclipse.core.expressions.propertyTesters">
+        <propertyTester id="guru.interlis.dbeaver.interlisNavigatorNode"
+                        namespace="guru.interlis.dbeaver" properties="interlisNavigatorNode"
+                        type="org.jkiss.dbeaver.model.navigator.DBNDatabaseNode"
+                        class="guru.interlis.dbeaver.editor.NewIqlScript$SelectionTester"/>
+    </extension>
+    <extension point="org.eclipse.ui.commands">
+        <command id="guru.interlis.dbeaver.newIqlScript" name="New IQL Script"/>
+    </extension>
+    <extension point="org.eclipse.ui.handlers">
+        <handler commandId="guru.interlis.dbeaver.newIqlScript"
+                 class="guru.interlis.dbeaver.editor.NewIqlScript"/>
+    </extension>
+    <extension point="org.eclipse.ui.menus">
+        <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+            <command commandId="guru.interlis.dbeaver.newIqlScript">
+                <visibleWhen>
+                    <with variable="selection">
+                        <count value="1"/>
+                        <iterate ifEmpty="false">
+                            <test property="guru.interlis.dbeaver.interlisNavigatorNode" forcePluginActivation="true"/>
+                        </iterate>
+                    </with>
+                </visibleWhen>
+            </command>
+        </menuContribution>
+    </extension>
+</plugin>

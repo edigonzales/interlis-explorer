@@ -1,0 +1,215 @@
+import java.util.jar.JarFile
+import java.util.jar.Manifest
+import javax.inject.Inject
+import org.gradle.jvm.toolchain.JavaToolchainService
+
+plugins {
+    id 'base'
+}
+
+configurations {
+    pluginRuntime {
+        // The manifest imports Gson from the DBeaver target.
+        exclude group: 'com.google.code.gson', module: 'gson'
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+        }
+    }
+    pluginTestCompile {
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+        }
+    }
+    pluginTestRuntime {
+        extendsFrom pluginTestCompile
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+    }
+}
+
+dependencies {
+    pluginRuntime project(':interlis-explorer-host')
+    pluginRuntime project(':interlis-explorer')
+    pluginRuntime project(':interlis-model')
+    pluginRuntime project(':interlis-repository')
+    pluginRuntime project(':interlis-transfer')
+    pluginTestCompile platform(libs.junit.bom)
+    pluginTestCompile 'org.junit.jupiter:junit-jupiter-api'
+    pluginTestRuntime 'org.junit.jupiter:junit-jupiter-engine'
+    pluginTestRuntime libs.junit.platform.launcher
+}
+
+def targetHome = providers.provider {
+    def path = providers.gradleProperty('dbeaverHome').orNull
+    if (!path) {
+        throw new GradleException('Set -PdbeaverHome to the DBeaver CE 26.2.4 directory containing plugins/.')
+    }
+    def home = rootProject.file(path)
+    if (!new File(home, 'plugins').directory) {
+        throw new GradleException("Invalid DBeaver target: ${new File(home, 'plugins')} is not a directory.")
+    }
+    home
+}
+
+def targetBundle = { File home, String id ->
+    def matches = new File(home, 'plugins').listFiles().findAll {
+        it.name.startsWith("${id}_") && it.name.endsWith('.jar')
+    }
+    if (matches.size() != 1) {
+        throw new GradleException("DBeaver target ${home} needs one ${id} bundle; found ${matches*.name}.")
+    }
+    matches.first()
+}
+
+def target = targetHome.map { home ->
+    def core = targetBundle(home, 'org.jkiss.dbeaver.core')
+    new JarFile(core).withCloseable {
+        def version = it.manifest.mainAttributes.getValue('Bundle-Version')
+        if (version != '26.2.4' && !version?.startsWith('26.2.4.')) {
+            throw new GradleException("DBeaver CE 26.2.4 required at ${home}; ${core.name} declares ${version}.")
+        }
+    }
+    home
+}
+
+def swtClasses = target.map { home ->
+    def swt = targetBundle(home, 'org.eclipse.swt')
+    def classEntry = 'org/eclipse/swt/widgets/Composite.class'
+    if (new JarFile(swt).withCloseable { it.getJarEntry(classEntry) != null }) return swt
+    def fragments = new File(home, 'plugins').listFiles().findAll {
+        it.name.startsWith('org.eclipse.swt.') && it.name.endsWith('.jar') &&
+                new JarFile(it).withCloseable { jar ->
+                    jar.manifest?.mainAttributes?.getValue('Fragment-Host')?.split(';')?.first() == 'org.eclipse.swt' &&
+                            jar.getJarEntry(classEntry) != null
+                }
+    }
+    if (fragments.size() != 1) {
+        throw new GradleException("DBeaver target ${home} needs one SWT platform fragment; found ${fragments*.name}.")
+    }
+    fragments.first()
+}
+
+def targetCompile = files(swtClasses, target.map { home ->
+    ['com.google.gson', 'org.eclipse.core.commands', 'org.eclipse.core.expressions', 'org.eclipse.core.filesystem',
+     'org.eclipse.core.jobs', 'org.eclipse.core.resources', 'org.eclipse.core.runtime',
+     'org.eclipse.equinox.common', 'org.eclipse.equinox.registry', 'org.eclipse.jface', 'org.eclipse.jface.text',
+     'org.eclipse.text', 'org.eclipse.ui.editors', 'org.eclipse.ui.ide', 'org.eclipse.ui.workbench',
+     'org.eclipse.ui.workbench.texteditor', 'org.jkiss.dbeaver.model', 'org.jkiss.dbeaver.ui',
+     'org.jkiss.dbeaver.ui.editors.data', 'org.jkiss.utils']
+            .collect { targetBundle(home, it) }
+})
+def framework = target.map { targetBundle(it, 'org.eclipse.osgi') }
+def javaVersion = JavaLanguageVersion.of(25)
+interface Toolchains {
+    @Inject JavaToolchainService getJavaToolchains()
+}
+def toolchains = objects.newInstance(Toolchains).javaToolchains
+def jdk = toolchains.launcherFor { it.languageVersion.set(javaVersion) }
+
+tasks.withType(JavaCompile).configureEach {
+    javaCompiler = toolchains.compilerFor { it.languageVersion.set(javaVersion) }
+    sourceCompatibility = '25'
+    targetCompatibility = '25'
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+def compilePlugin = tasks.register('compilePlugin', JavaCompile) {
+    source = fileTree('src/main/java') { include '**/*.java' }
+    classpath = configurations.pluginRuntime + targetCompile + files(framework)
+    destinationDirectory = layout.buildDirectory.dir('classes/plugin')
+}
+
+def bundleManifest = layout.projectDirectory.file('META-INF/MANIFEST.MF')
+def bundleVersion = bundleManifest.asFile.withInputStream {
+    new Manifest(it).mainAttributes.getValue('Bundle-Version')
+}
+def bundleJar = tasks.register('bundleJar', Jar) {
+    archiveBaseName = 'guru.interlis.dbeaver'
+    archiveVersion = bundleVersion
+    archiveFileName = "guru.interlis.dbeaver_${bundleVersion}.jar"
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from(compilePlugin) { include '**/*.class' }
+    from 'plugin.xml'
+    into('lib') { from configurations.pluginRuntime }
+    manifest.from(bundleManifest)
+    // Keep the class path in sync with the resolved private runtime, including transitive JARs.
+    manifest.attributes('Bundle-ClassPath': configurations.pluginRuntime.elements.map { jars ->
+        (['.'] + jars.collect { "lib/${it.asFile.name}" }.sort()).join(',')
+    })
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}
+
+def compilePluginTest = tasks.register('compilePluginTest', JavaCompile) {
+    source = fileTree('src/test/java') { include '**/*.java' }
+    classpath = configurations.pluginTestCompile + files(framework)
+    destinationDirectory = layout.buildDirectory.dir('classes/pluginTest')
+}
+
+tasks.register('pluginTest', Test) {
+    group = 'verification'
+    description = 'Tests the packaged plugin in the DBeaver target Equinox framework.'
+    javaLauncher = jdk
+    testClassesDirs = files(compilePluginTest)
+    classpath = testClassesDirs + configurations.pluginTestRuntime + files(framework)
+    def artifact = bundleJar.flatMap { it.archiveFile }
+    def fixtures = rootProject.layout.projectDirectory.dir('testdata/reference/iox')
+    inputs.file(artifact).withPathSensitivity(PathSensitivity.NONE)
+    inputs.dir(fixtures).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(target.map { new File(it, 'plugins') }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(target.map { new File(it, 'configuration/org.eclipse.equinox.simpleconfigurator/bundles.info') })
+    useJUnitPlatform()
+    binaryResultsDirectory = layout.buildDirectory.dir('test-results/pluginTest/binary')
+    reports.junitXml.outputLocation = layout.buildDirectory.dir('test-results/pluginTest')
+    reports.html.outputLocation = layout.buildDirectory.dir('reports/tests/pluginTest')
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    doFirst {
+        systemProperty 'dbeaver.home', target.get().absolutePath
+        systemProperty 'plugin.jar', artifact.get().asFile.absolutePath
+        systemProperty 'fixtures.dir', fixtures.asFile.absolutePath
+        systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+    }
+}
+
+def publisherSource = tasks.register('stagePublisherSource', Sync) {
+    from(bundleJar) { into 'plugins' }
+    from('feature/feature.xml') { into "features/guru.interlis.dbeaver.feature_${bundleVersion}" }
+    into layout.buildDirectory.dir('publisher/source')
+}
+
+tasks.register('p2Repository', Exec) {
+    group = 'distribution'
+    description = 'Publishes a local Eclipse p2 repository using the DBeaver target.'
+    dependsOn publisherSource
+    def repository = layout.buildDirectory.dir('repository')
+    def launcher = target.map { targetBundle(it, 'org.eclipse.equinox.launcher') }
+    def config = target.map { new File(it, 'configuration') }
+    def configFiles = ['config.ini', 'org.eclipse.equinox.simpleconfigurator/bundles.info']
+    inputs.dir(publisherSource.map { it.destinationDir }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(launcher)
+    inputs.dir(target.map { new File(it, 'plugins') }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(config.map { dir -> configFiles.collect { new File(dir, it) } })
+    inputs.property('javaRuntime', jdk.map { it.metadata.javaRuntimeVersion })
+    outputs.dir(repository)
+    doFirst {
+        def home = target.get()
+        targetBundle(home, 'org.eclipse.equinox.p2.publisher.eclipse')
+        def configCopy = new File(temporaryDir, 'configuration')
+        project.delete(configCopy, repository.get().asFile)
+        project.copy {
+            from config.get()
+            include configFiles
+            into configCopy
+        }
+        def site = repository.get().asFile.toURI()
+        commandLine jdk.get().executablePath.asFile, "-Duser.home=${temporaryDir}", '-jar', launcher.get(),
+                '-install', home, '-configuration', configCopy, '-data', '@none', '-nosplash', '-consoleLog',
+                '-application', 'org.eclipse.equinox.p2.publisher.FeaturesAndBundlesPublisher',
+                '-metadataRepository', site, '-metadataRepositoryName', 'INTERLIS Object Explorer - metadata',
+                '-artifactRepository', site, '-artifactRepositoryName', 'INTERLIS Object Explorer - artifacts',
+                '-source', publisherSource.get().destinationDir, '-publishArtifacts', '-compress'
+    }
+}

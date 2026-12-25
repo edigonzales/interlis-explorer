@@ -1,0 +1,15 @@
+dependencies {
+    api project(':interlis-model')
+    api project(':interlis-repository')
+    api project(':interlis-transfer')
+    api project(':interlis-explorer')
+    implementation project(':interlis-compiler')
+    implementation project(':interlis-workspace')
+    implementation project(':interlis-xtf')
+}
+
+tasks.named('test') {
+    inputs.dir(rootProject.file('testdata/reference/iox')).withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgs '--enable-native-access=duckdb.jdbc'
+    systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+}

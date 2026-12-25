@@ -1,0 +1,33 @@
+plugins {
+    id 'application'
+}
+
+application {
+    mainModule = 'guru.interlis.explorer.gui'
+    mainClass = 'guru.interlis.explorer.gui.ExplorerMain'
+    applicationDefaultJvmArgs = ['--enable-native-access=duckdb.jdbc,com.formdev.flatlaf']
+}
+
+dependencies {
+    implementation project(':interlis-model')
+    implementation project(':interlis-repository')
+    implementation project(':interlis-transfer')
+    implementation project(':interlis-explorer')
+    implementation project(':interlis-explorer-host')
+    implementation project(':interlis-validation')
+    implementation project(':interlis-validation-jts')
+    implementation 'com.formdev:flatlaf:3.7'
+    implementation 'com.fifesoft:rsyntaxtextarea:4.0.1'
+    implementation 'com.fifesoft:autocomplete:4.0.0'
+}
+
+apply plugin: 'org.gradlex.extra-java-module-info'
+extraJavaModuleInfo {
+    failOnMissingModuleInfo = false
+    automaticModule('com.fifesoft:autocomplete', 'org.fife.AutoComplete')
+}
+
+tasks.named('test') {
+    inputs.dir(rootProject.file('testdata/reference/iox/ili24')).withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgs '--enable-native-access=duckdb.jdbc'
+}
