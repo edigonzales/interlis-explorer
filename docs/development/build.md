@@ -22,7 +22,7 @@ beschreibt den automatischen Download, das lokale Target und die isolierte Testi
 
 | Option | Bedeutung |
 |---|---|
-| `--include-build ../interlis-java` | Ersetzt die Compiler- und Transferbibliotheken durch den lokalen Checkout. |
+| `--include-build ../interlis-compiler` | Ersetzt die Compiler- und Transferbibliotheken durch den lokalen Checkout. |
 | `-PinterlisVersion=0.2.0-SNAPSHOT` | Wählt den Compiler-Snapshot für alle drei Teilprojekte. |
 | `--include-build ../interlis-validator` | Bezieht das Validierungs-SDK und die JTS-Engine für Swing aus dem lokalen Checkout. |
 | `-PvalidatorVersion=0.2.0-SNAPSHOT` | Wählt den Validator-Snapshot unabhängig vom Compiler. |
@@ -37,9 +37,9 @@ Die [CI](ci.md) veröffentlicht dann keine neuen Pakete.
 ## Beispiel für die lokale Entwicklung
 
 ```sh
-./gradlew --include-build ../interlis-java :interlis-explorer:test --tests '*ExplorerSessionTest'
+./gradlew --include-build ../interlis-compiler :interlis-explorer:test --tests '*ExplorerSessionTest'
 ./gradlew --include-build ../interlis-validator :interlis-explorer-gui:test
-./gradlew --include-build ../interlis-java --include-build ../interlis-validator :interlis-explorer-gui:distZip
+./gradlew --include-build ../interlis-compiler --include-build ../interlis-validator :interlis-explorer-gui:distZip
 ```
 
 Das SDK und die GUI verwenden JPMS. Das DBeaver-Bundle läuft in OSGi mit

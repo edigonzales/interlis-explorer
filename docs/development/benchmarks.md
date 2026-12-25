@@ -1,6 +1,6 @@
 # Historische Messungen zum INTERLIS Object Explorer
 
-[Ursprüngliche Messung](https://github.com/edigonzales/interlis-java/blob/bed907a36b799555dae1a9efcc5445897db19491/docs/development/benchmarks.md#interlis-object-explorer). Die Abfragen stammen aus dem damaligen IQL-Sprachstand.
+[Ursprüngliche Messung](https://github.com/edigonzales/interlis-compiler/blob/bed907a36b799555dae1a9efcc5445897db19491/docs/development/benchmarks.md#interlis-object-explorer). Die Abfragen stammen aus dem damaligen IQL-Sprachstand.
 
 Für eine lokale Vergleichsmessung auf Java 25 mit DuckDB JDBC 2.0.1.0
 diente [RelationsDemo](../../testdata/reference/iox/ili24/RelationsDemo.ili)

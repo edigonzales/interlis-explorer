@@ -74,7 +74,7 @@ als `ExplorerSession.ModelFailure` (ein `IOException`-Untertyp) gemeldet.
 
 Für einen selbst verwalteten Store genügen `interlis-explorer`,
 `interlis-transfer`, `interlis-model` und `interlis-xtf`.
-Aus einem [kompilierten Schema](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/usage/sdk.md#compiler) erhältst du den Plan mit
+Aus einem [kompilierten Schema](https://github.com/edigonzales/interlis-compiler/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/usage/sdk.md#compiler) erhältst du den Plan mit
 `TransferPlanner.plan(schema, TransferPlanner.Names.DECLARED)`. Verwende bei
 `TransferPlanningResult.Ready` dessen `plan()`. Behandle bei
 `Unsupported` die gemeldeten Features vor dem Öffnen. Ein vorhandener
