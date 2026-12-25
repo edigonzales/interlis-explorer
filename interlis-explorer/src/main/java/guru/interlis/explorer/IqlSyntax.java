@@ -11,9 +11,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 final class IqlSyntax {
-    enum Kind { WORD, STRING, NUMBER, SYMBOL, END }
+    enum Kind { WORD, STRING, NUMBER, SYMBOL, COMMENT, END }
 
-    record Token(Kind kind, String text, int start, int end) {
+    record Token(Kind kind, String text, int start, int end, boolean closed) {
+        Token(Kind kind, String text, int start, int end) {
+            this(kind, text, start, end, true);
+        }
         Iql.QueryException limit(String message) {
             return new Iql.QueryException(Iql.Code.LIMIT, message, start, end);
         }
@@ -211,9 +214,14 @@ final class IqlSyntax {
     }
 
     static List<Token> scan(String input, boolean strict) {
+        return scan(input, strict, false);
+    }
+
+    static List<Token> scan(String input, boolean strict, boolean includeComments) {
         var tokens = new ArrayList<Token>();
         var matcher = NUMBER.matcher(input);
         int i = 0;
+        int syntaxTokens = 0;
         while (i < input.length()) {
             char c = input.charAt(i);
             int start = i;
@@ -225,18 +233,21 @@ final class IqlSyntax {
             if (input.startsWith("!!", i)) {
                 i += 2;
                 while (i < input.length() && input.charAt(i) != '\n' && input.charAt(i) != '\r') i++;
+                if (includeComments) tokens.add(new Token(Kind.COMMENT, "", start, i, false));
                 continue;
             }
             if (input.startsWith("/*", i)) {
                 int end = input.indexOf("*/", i + 2);
                 if (end < 0 && strict) throw new Iql.QueryException("Unterminated comment", start, input.length());
                 i = end < 0 ? input.length() : end + 2;
+                if (includeComments) tokens.add(new Token(Kind.COMMENT, "", start, i, end >= 0));
                 continue;
             }
-            if (tokens.size() == MAX_TOKENS) {
+            if (syntaxTokens == MAX_TOKENS) {
                 if (strict) throw new Iql.QueryException(Iql.Code.LIMIT, "Query contains too many tokens", start, input.length());
                 break;
             }
+            syntaxTokens++;
             if (c == '"' || c == '\'') {
                 var text = new StringBuilder();
                 boolean closed = false;
@@ -271,7 +282,7 @@ final class IqlSyntax {
                 if (!closed && strict) throw new Iql.QueryException("Unterminated string", start, i);
                 if (strict && c == '\'') throw replace(start, i, "\"" + text.toString()
                         .replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
-                tokens.add(new Token(Kind.STRING, text.toString(), start, i));
+                tokens.add(new Token(Kind.STRING, text.toString(), start, i, closed));
             } else if (Character.isLetter(c) || c == '_') {
                 do { i++; } while (i < input.length()
                         && (Character.isLetterOrDigit(input.charAt(i)) || input.charAt(i) == '_'));

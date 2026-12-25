@@ -478,15 +478,18 @@ final class IqlModel {
             if (!matches.isEmpty()) throw path.last().error("Ambiguous unit " + name);
         }
         if (path.segments().size() == 1) {
-            if (!context.isEmpty() && units.containsKey(context.getFirst() + "." + name)) {
-                return units.get(context.getFirst() + "." + name);
-            }
+            var local = contextUnit(units, name);
+            if (local != null) return local;
             var matches = units.entrySet().stream().filter(e -> e.getKey().endsWith("." + name))
                     .map(Map.Entry::getValue).distinct().toList();
             if (matches.size() == 1) return matches.getFirst();
             if (!matches.isEmpty()) throw path.last().error("Ambiguous unit " + name);
         }
         throw path.last().error("Unknown unit " + name);
+    }
+
+    SymbolId contextUnit(Map<String, SymbolId> units, String name) {
+        return context.isEmpty() ? null : units.get(context.getFirst() + "." + name);
     }
 
     boolean metricUnit(SymbolId id, boolean area) {

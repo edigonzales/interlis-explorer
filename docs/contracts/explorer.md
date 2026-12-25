@@ -18,13 +18,26 @@ der Sitzung. Schliessen, Importfehler und erkannter Abbruch geben die
 sitzungseigenen Ressourcen frei. Modellquellen und Repository-Dienste
 bleiben beim Aufrufer.
 
-Die zusätzliche `ExplorerSession.open`-Überladung akzeptiert lokale
+Die `ExplorerSession.open`-Überladung akzeptiert lokale
 Suchverzeichnisse für Header-Modelle und fehlende Imports. Verzeichnisse
 werden nicht rekursiv durchsucht; ihre Dateien werden nicht automatisch zu
 Compilerwurzeln. `ExplorerSession.ModelFailure` kennzeichnet Fehler der
 Modellbeschaffung, Kompilierung oder Planung als Untertyp von `IOException`.
-Die Erweiterung ist additiv und gehört zum lokalen Explorer-Host. Die
-veröffentlichten Vertragsversionen und die Speicherprojektion bleiben gleich.
+`ExplorerSession.openWithModelSources` löst Header-Modelle und Imports über
+eine einzige geordnete Liste von Modellquellen auf. Die JVM-Hostauflösung
+teilt die Regeln für lokale Ordner und Modellindizes mit dem Validator-CLI.
+Explizite ILI-Dateien sind weiterhin Compilerwurzeln. Die Erweiterung ist
+additiv und ändert weder die bisherigen `open`-Aufrufe noch die
+veröffentlichte Compiler-SDK-Vertragsversion oder die Speicherprojektion.
+
+Der DBeaver-Host setzt den XTF-Ordner vor die zusätzlichen Modellquellen und
+`https://models.interlis.ch/` immer an das Ende. Bisher getrennt gespeicherte
+Verzeichnisse und Repository-URLs werden in dieser Reihenfolge übernommen;
+explizite ILI-Dateien bleiben erhalten. Die frühere abschaltbare öffentliche
+Quelle entfällt. Diese Änderung betrifft die hostlokale Verbindungskonfiguration,
+nicht die veröffentlichte Compiler-SDK-Vertragsversion.
+**Check XTF** liest ausschliesslich den Header ohne Modellauflösung oder Import.
+Ein lesbarer Header ist weder eine vollständige Syntax- noch eine Datenvalidierung.
 
 Swing legt Beschriftungen und Anzeigelimits fest. Der Kern liefert die
 gemeinsame [Inspektionshierarchie](#objektinspektion) aus Objektwerten und
@@ -39,6 +52,13 @@ Die Signaturen der qualifizierten IQL-Standardfunktionen werden gemeinsam
 für Parser, Bindung und Vorschläge beschrieben. Die Textlänge verwendet
 die Unicode-Gewichte des Modells. Die SQL-Auswertung benötigt weder eine
 registrierte Java-Funktion noch zusätzliche Tabellen im Store.
+
+`Iql.complete(text, caret)` ergänzt Schlüsselwörter und eingebaute
+Funktionen ohne Transferplan. Die bestehende Überladung mit Transferplan
+ergänzt zudem Modellelemente. Beide liefern unveränderliche Vorschläge mit
+UTF-16-Ersetzungsbereichen und lassen Kommentare und Textliterale aus.
+Die Überladung ist additiv; die veröffentlichte Compiler-SDK-Vertragsversion
+bleibt unverändert.
 
 Die Bindung löst Einheitenfaktoren über dieselbe Modellfunktion wie
 Compiler und Validator auf. Umgerechnete Werte tragen einen synthetischen

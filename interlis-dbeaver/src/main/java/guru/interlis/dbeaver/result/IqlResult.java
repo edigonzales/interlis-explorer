@@ -16,6 +16,7 @@ import java.util.Optional;
 /** Detached, typed preview from one connection lifetime. */
 public record IqlResult(InterlisDataSource session, List<QueryCursor.Column> columns, List<Row> rows,
                         boolean truncated) {
+    public static final String MISSING_TOOLTIP = "Not present in the XTF file";
     // Match the Explorer's interactive preview limits.
     static final int ROW_LIMIT = 1_000;
     private static final int CELL_LIMIT = 2_048;
@@ -61,8 +62,7 @@ public record IqlResult(InterlisDataSource session, List<QueryCursor.Column> col
                             case TransferValue ignored -> abbreviate(cursor.getString(column));
                             case String string when string.length() > CELL_LIMIT -> abbreviate(string);
                             case null -> switch (state) {
-                                case VALUE, NULL -> null;
-                                case MISSING -> "Missing";
+                                case VALUE, NULL, MISSING -> null;
                                 case UNDEFINED -> "Undefined";
                                 case UNKNOWN -> "Unknown";
                                 case INVALID -> "Invalid";

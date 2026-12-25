@@ -200,7 +200,19 @@ public final class Iql {
 
     /** Computes immutable model-aware suggestions for an incomplete query without executing it. */
     public static List<Completion> complete(TransferPlan plan, String text, int caret) {
-        Objects.requireNonNull(plan);
+        return completions(Objects.requireNonNull(plan), text, caret);
+    }
+
+    /**
+     * Computes immutable, model-independent suggestions for non-null, possibly incomplete IQL.
+     * The caret is a UTF-16 offset in {@code text}. Inputs longer than the query limit return no suggestions.
+     * @throws IllegalArgumentException if the caret is outside the text
+     */
+    public static List<Completion> complete(String text, int caret) {
+        return completions(null, text, caret);
+    }
+
+    private static List<Completion> completions(TransferPlan plan, String text, int caret) {
         Objects.requireNonNull(text);
         if (caret < 0 || caret > text.length()) throw new IllegalArgumentException("Caret is outside query text");
         if (text.length() > MAX_QUERY_LENGTH) return List.of();

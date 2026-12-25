@@ -3,7 +3,9 @@ package guru.interlis.explorer.host;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.explorer.DuckDbStore;
 import guru.interlis.model.QualifiedName;
+import guru.interlis.repository.FetchPolicy;
 import guru.interlis.repository.HostRepositories;
+import guru.interlis.repository.ModelSourceLocations;
 import guru.interlis.repository.RepositoryConfig;
 import guru.interlis.transfer.TransferPlan;
 import guru.interlis.xtf.XtfHeaderProbe;
@@ -20,7 +22,6 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -71,13 +72,40 @@ public final class ExplorerSession implements AutoCloseable {
      * @throws SQLException if the store cannot be created, populated or read
      */
     public static ExplorerSession open(Path xtf, List<Path> models, List<Path> modelDirectories,
-                                       HostRepositories.Access repositories, RepositoryConfig configured,
-                                       boolean spatial, CancellationToken cancellation)
+                                        HostRepositories.Access repositories, RepositoryConfig configured,
+                                        boolean spatial, CancellationToken cancellation)
+            throws IOException, SQLException {
+        return open(xtf, models, modelDirectories,
+                new ExplorerModels(repositories, configured, repositories.closureService(), true), spatial, cancellation);
+    }
+
+    /**
+     * Opens XTF 2.3 or 2.4 FULL using the ordered model sources in {@code configured}.
+     * A local model directory without an index is searched non-recursively. Pass the
+     * transfer's parent as a model source to search beside the transfer. Explicit
+     * model files remain compiler roots. An offline fetch policy permits local model
+     * files and verified cached HTTP content. Arguments and list elements must be non-null.
+     * Ownership, cancellation and errors are as for {@link #open(Path, List, HostRepositories.Access,
+     * RepositoryConfig, boolean, CancellationToken)}.
+     */
+    public static ExplorerSession openWithModelSources(Path xtf, List<Path> models, HostRepositories.Access repositories,
+                                                      RepositoryConfig configured, boolean spatial,
+                                                      CancellationToken cancellation) throws IOException, SQLException {
+        var policy = configured.fetchPolicy();
+        var loader = ModelSourceLocations.withLooseDirectories(repositories.loader(), policy, ignored -> {});
+        // The decorator applies offline policy to HTTP only; live local files remain available.
+        var search = policy.offline() ? new RepositoryConfig(configured.sources(),
+                new FetchPolicy(false, policy.maxBytes(), policy.connectTimeout(), policy.readTimeout(),
+                        policy.requestTimeout())) : configured;
+        return open(xtf, models, List.of(),
+                new ExplorerModels(repositories, search, repositories.closureService(loader), false), spatial, cancellation);
+    }
+
+    private static ExplorerSession open(Path xtf, List<Path> models, List<Path> modelDirectories,
+                                        ExplorerModels modelResolution, boolean spatial, CancellationToken cancellation)
             throws IOException, SQLException {
         models = List.copyOf(models);
         modelDirectories = List.copyOf(modelDirectories);
-        Objects.requireNonNull(repositories, "repositories");
-        Objects.requireNonNull(configured, "configured");
         cancellation.throwIfCancellationRequested();
         var limits = Xtf24Limits.defaults();
         XtfHeaderProbe.Header header;
@@ -86,7 +114,7 @@ public final class ExplorerSession implements AutoCloseable {
         } catch (XtfHeaderProbe.InvalidHeader failure) {
             throw new IOException("Cannot read XTF model declarations: " + failure.getMessage(), failure);
         }
-        var plan = new ExplorerModels(repositories, configured).compile(models, modelDirectories, header, cancellation);
+        var plan = modelResolution.compile(models, modelDirectories, header, cancellation);
         cancellation.throwIfCancellationRequested();
         var directory = Files.createTempDirectory("interlis-explorer-");
         var database = directory.resolve("transfer.duckdb");

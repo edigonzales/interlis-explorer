@@ -8,6 +8,7 @@ import guru.interlis.explorer.IqlBinder.Argument;
 import guru.interlis.model.QualifiedName;
 import guru.interlis.model.ReferenceType;
 import guru.interlis.model.StructureValueType;
+import guru.interlis.model.SymbolId;
 import guru.interlis.model.SymbolKind;
 import guru.interlis.model.TypeDescriptor;
 import guru.interlis.transfer.ObjectDescriptor;
@@ -53,31 +54,33 @@ final class IqlCompletion {
     private final int end;
     private final int cursor;
     private final String word;
-    private final boolean inString;
+    private final boolean inLiteralOrComment;
 
     private final String text;
     private final int statement;
 
     IqlCompletion(TransferPlan plan, String text, int caret) {
         this.text = text;
-        var scanned = IqlSyntax.scan(text, false);
-        tokens = pathTokens(scanned.subList(0, scanned.size() - 1));
+        var scanned = IqlSyntax.scan(text, false, true);
+        inLiteralOrComment = scanned.stream().anyMatch(token ->
+                (token.kind() == IqlSyntax.Kind.STRING || token.kind() == IqlSyntax.Kind.COMMENT)
+                        && token.start() < caret && (caret < token.end() || caret == token.end() && !token.closed()));
+        tokens = pathTokens(scanned.stream()
+                .filter(token -> token.kind() != IqlSyntax.Kind.COMMENT && token.kind() != IqlSyntax.Kind.END).toList());
         if (at(0, "USING") && wordAt(1)) {
             var names = new ArrayList<IqlSyntax.Token>();
             names.add(tokens.get(1));
             if (at(2, ".") && wordAt(3)) names.add(tokens.get(3));
-            model = new IqlModel(plan, new IqlSyntax.Path(names));
+            model = plan == null ? null : new IqlModel(plan, new IqlSyntax.Path(names));
             statement = names.size() == 1 ? 2 : 4;
         } else {
-            model = new IqlModel(plan, null);
+            model = plan == null ? null : new IqlModel(plan, null);
             statement = 0;
         }
-        descriptions = new IqlCatalog(model, text, 0, guru.interlis.execution.CancellationToken.none());
+        descriptions = model == null ? null : new IqlCatalog(model, text, 0, guru.interlis.execution.CancellationToken.none());
         int position = 0;
         while (position < tokens.size() && precedesCaret(tokens.get(position), caret)) position++;
         IqlSyntax.Token current = position < tokens.size() ? tokens.get(position) : null;
-        inString = current != null && current.kind() == IqlSyntax.Kind.STRING
-                && current.start() < caret && caret <= current.end();
         if (current != null && current.kind() == IqlSyntax.Kind.WORD && current.start() <= caret) {
             start = current.start();
             end = current.end();
@@ -107,7 +110,7 @@ final class IqlCompletion {
     private static boolean precedesCaret(IqlSyntax.Token token, int caret) {
         // At a boundary, keep a completed word or advance past punctuation to the next word.
         return token.end() < caret || token.end() == caret
-                && token.kind() != IqlSyntax.Kind.WORD && token.kind() != IqlSyntax.Kind.STRING;
+                && token.kind() != IqlSyntax.Kind.WORD && token.closed();
     }
 
     private boolean catalogSource() {
@@ -138,7 +141,7 @@ final class IqlCompletion {
                 }
                 return true;
             }
-            if (end == tokens.size()) return true;
+            if (end == tokens.size() || model == null) return true;
             try {
                 String command = text.substring(tokens.get(i + 2).start(), tokens.get(end).start());
                 if (IqlSyntax.parse(command, Map.of()).body() instanceof IqlSyntax.Catalog catalog) {
@@ -167,7 +170,7 @@ final class IqlCompletion {
     }
 
     List<Iql.Completion> suggestions() {
-        if (inString) return List.of();
+        if (inLiteralOrComment) return List.of();
         if (cursor == 0) {
             statementSuggestions();
             suggest("USING", "Model or topic context");
@@ -175,11 +178,11 @@ final class IqlCompletion {
         }
         if (at(0, "USING")) {
             if (cursor == 1) {
-                model.modelNames().forEach(name -> suggest(name, "Model"));
+                if (model != null) model.modelNames().forEach(name -> suggest(name, "Model"));
                 return List.copyOf(matches.values());
             }
             if (at(2, ".") && cursor == 3) {
-                model.topicNames(tokens.get(1).text()).forEach(name -> suggest(name, "Topic"));
+                if (model != null) model.topicNames(tokens.get(1).text()).forEach(name -> suggest(name, "Topic"));
                 return List.copyOf(matches.values());
             }
             if (cursor == statement) {
@@ -194,7 +197,10 @@ final class IqlCompletion {
         if (at(unit - 1, ",") && at(argumentStart(unit - 1) - 1, "CONVERT_UNIT")
                 || at(unit - 1, "[") && unit >= 2
                 && (tokens.get(unit - 2).kind() == IqlSyntax.Kind.NUMBER || at(unit - 3, ":"))) {
-            suggestUnits(prefix());
+            if (model != null) {
+                if (unit < cursor) suggestUnits(prefix());
+                else unitSuggestions(unit);
+            }
             return List.copyOf(matches.values());
         }
         if (at(cursor - 2, "INTERLIS") && at(cursor - 1, ".")) {
@@ -228,11 +234,12 @@ final class IqlCompletion {
         if (at(prefix.left() - 1, ">") && (at(prefix.left() - 2, ",") || at(prefix.left() - 2, "(")
                 || at(prefix.left() - 2, "==") || at(prefix.left() - 2, "<>") || at(prefix.left() - 2, "!=")
                 || at(prefix.left() - 2, "SELECT"))) {
-            sourceSuggestions(prefix, model.classValues(null));
+            if (model != null) sourceSuggestions(prefix, model.classValues(null));
             return List.copyOf(matches.values());
         }
         int of = prefix.left() - (at(prefix.left() - 1, "ONLY") ? 2 : 1);
         if (at(of, "OF") && (at(of - 1, "IS") || at(of - 1, "NOT") && at(of - 2, "IS"))) {
+            if (model == null) return List.of();
             Root root = source();
             if (root == null) return List.of();
             int object = of - (at(of - 1, "NOT") ? 3 : 2);
@@ -247,7 +254,7 @@ final class IqlCompletion {
             return List.copyOf(matches.values());
         }
         if (at(prefix.left() - 1, "FROM") || at(prefix.left() - 1, "ONLY")) {
-            sourceSuggestions(prefix, model.sources());
+            if (model != null) sourceSuggestions(prefix, model.sources());
             return List.copyOf(matches.values());
         }
 
@@ -259,7 +266,7 @@ final class IqlCompletion {
             suggest("BY", "IQL keyword");
             return List.copyOf(matches.values());
         }
-        Root root = source();
+        Root root = model == null ? null : source();
         if (root != null) {
             var expansions = expansions(root);
             int bracket = openBracket(cursor);
@@ -381,6 +388,41 @@ final class IqlCompletion {
         });
     }
 
+    private void unitSuggestions(int first) {
+        var units = model.units();
+        if (first < cursor) {
+            var path = new StringBuilder();
+            for (int i = first; i < cursor; i++) path.append(tokens.get(i).text());
+            String qualifier = path.toString();
+            for (var name : units.keySet()) {
+                if (name.startsWith(qualifier)) {
+                    String remaining = name.substring(qualifier.length());
+                    int dot = remaining.indexOf('.');
+                    suggest(dot < 0 ? remaining : remaining.substring(0, dot), "Unit");
+                }
+            }
+            return;
+        }
+
+        var matchingShortNames = new LinkedHashMap<String, List<Map.Entry<String, SymbolId>>>();
+        for (var unit : units.entrySet()) {
+            String name = unit.getKey();
+            String shortName = name.substring(name.lastIndexOf('.') + 1);
+            if (startsWithWord(shortName)) {
+                matchingShortNames.computeIfAbsent(shortName, ignored -> new ArrayList<>()).add(unit);
+            }
+            suggest(name, "Unit");
+        }
+        matchingShortNames.forEach((shortName, candidates) -> {
+            if (model.contextUnit(units, shortName) != null
+                    || candidates.stream().map(Map.Entry::getValue).distinct().limit(2).count() == 1) {
+                suggest(shortName, "Unit");
+            } else {
+                candidates.forEach(unit -> suggestMatching(shortName, unit.getKey(), "Unit"));
+            }
+        });
+    }
+
     private void enumDomainSuggestions(Prefix prefix) {
         var names = model.enumerationDomains().stream().map(IqlModel.EnumDomain::name).toList();
         var index = new IqlSpellings(model, names);
@@ -388,7 +430,7 @@ final class IqlCompletion {
     }
 
     private void catalogSuggestions(Prefix prefix, int first, IqlSyntax.Listing listing) {
-        if (prefix.left() != first) return;
+        if (model == null || prefix.left() != first) return;
         boolean profile = listing == IqlSyntax.Listing.PROFILE;
         var names = new ArrayList<IqlSyntax.Token>();
         int root = 0;

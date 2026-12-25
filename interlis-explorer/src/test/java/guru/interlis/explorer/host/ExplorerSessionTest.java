@@ -9,6 +9,7 @@ import guru.interlis.explorer.ObjectInspection.Entry;
 import guru.interlis.model.QualifiedName;
 import guru.interlis.repository.FetchPolicy;
 import guru.interlis.repository.HostRepositories;
+import guru.interlis.repository.ModelSourceLocations;
 import guru.interlis.repository.RepositoryCacheConfiguration;
 import guru.interlis.repository.RepositoryConfig;
 import guru.interlis.transfer.RoleSlot;
@@ -124,6 +125,64 @@ class ExplorerSessionTest {
             assertEquals("records-1", session.store().objectContext(first.position()).orElseThrow().basket().id().value());
             assertEquals(List.of(new TransferValue.Text("zéro & \\"), new TransferValue.Text("alpha")),
                     nestedValues(details(session, first.object())));
+        }
+    }
+
+    @Test
+    void detectsXtf23AndXtf24ModelsBesideTheTransfer() throws Exception {
+        try (var session = openWithSources(FIXTURES.resolve("ili23/identity.xtf"), List.of(), ".")) {
+            assertEquals(2, session.store().objects(QualifiedName.of("Reference23", "Records", "Item"), 10).size());
+        }
+        try (var session = openWithSources(FIXTURES.resolve("ili24/relations-demo.xtf"), List.of(), ".")) {
+            assertEquals(2, session.store().objects(QualifiedName.of("RelationsDemo", "Data", "Item"), 10).size());
+        }
+    }
+
+    @Test
+    void reportsTheRequestedXtf23ModelVersionWhenItCannotBeFound() throws Exception {
+        var transfer = Files.copy(FIXTURES.resolve("ili23/identity.xtf"), temp.resolve("delivery.xtf"));
+        var failure = assertThrows(ExplorerSession.ModelFailure.class, () -> openWithSources(transfer, List.of(), "."));
+        assertTrue(failure.getMessage().contains("Reference23 (version 2026-11-06)"), failure::getMessage);
+    }
+
+    @Test
+    void searchesLooseDirectoriesAndExplicitIndexesInTheirConfiguredOrder() throws Exception {
+        var transfer = Files.copy(FIXTURES.resolve("ili24/relations-demo.xtf"), temp.resolve("delivery.xtf"));
+        var loose = Files.createDirectory(temp.resolve("loose"));
+        var indexed = Files.createDirectory(temp.resolve("indexed"));
+        var original = Files.readString(FIXTURES.resolve("ili24/RelationsDemo.ili"));
+        Files.writeString(loose.resolve("model.ili"), original.replace("details : Detail;", "details : Detail; loose : TEXT;"));
+        var explicitModel = Files.writeString(indexed.resolve("model.ili"),
+                original.replace("details : Detail;", "details : Detail; indexed : TEXT;"));
+        var index = Files.writeString(indexed.resolve("custom.xml"), """
+                <RepositoryIndex>
+                  <ModelMetadata><Name>RelationsDemo</Name><SchemaLanguage>ili2_4</SchemaLanguage>
+                    <File>model.ili</File><Version>1</Version>
+                  </ModelMetadata>
+                </RepositoryIndex>
+                """);
+
+        assertItemAttributes(transfer, List.of(), List.of("title", "details", "loose"), "loose", index.toUri().toString());
+        assertItemAttributes(transfer, List.of(), List.of("title", "details", "indexed"), index.toUri().toString(), "loose");
+        assertItemAttributes(transfer, List.of(explicitModel), List.of("title", "details", "indexed"), "loose");
+    }
+
+    private void assertItemAttributes(Path transfer, List<Path> files, List<String> attributes, String... locations)
+            throws Exception {
+        try (var session = openWithSources(transfer, files, locations)) {
+            var store = session.store();
+            var item = store.objects(QualifiedName.of("RelationsDemo", "Data", "Item"), 1).getFirst();
+            var inspection = new ObjectInspection(item, session.plan(), store.relationships(item, 10));
+            assertEquals(attributes, inspection.attributes().stream().map(Entry::label).toList());
+        }
+    }
+
+    private ExplorerSession openWithSources(Path transfer, List<Path> files, String... locations) throws Exception {
+        var base = transfer.toAbsolutePath().getParent();
+        var config = new RepositoryConfig(List.of(locations).stream()
+                .map(location -> ModelSourceLocations.parse(location, base)).toList(), FetchPolicy.defaults());
+        try (var access = HostRepositories.createObserved(base, RepositoryCacheConfiguration.disabled(), ignored -> {})) {
+            return ExplorerSession.openWithModelSources(transfer, files, access, config, false, RUN);
         }
     }
 

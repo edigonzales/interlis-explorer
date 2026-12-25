@@ -10,6 +10,7 @@ import guru.interlis.execution.CancellationToken;
 import guru.interlis.execution.OperationCancelledException;
 import guru.interlis.explorer.host.ExplorerSession.ModelFailure;
 import guru.interlis.repository.HostRepositories;
+import guru.interlis.repository.RepositoryClosureService;
 import guru.interlis.repository.RepositoryConfig;
 import guru.interlis.repository.RepositoryResolutionOutcome;
 import guru.interlis.repository.RepositoryResolveOptions;
@@ -42,7 +43,8 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Resolves the transfer header and explicit model roots within one compiler workspace. */
-record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig configured) {
+record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig configured,
+                      RepositoryClosureService closure, boolean searchBesideExplicitFiles) {
     TransferPlan compile(List<Path> models, List<Path> searchDirectories, XtfHeaderProbe.Header header,
                          CancellationToken cancellation)
             throws IOException {
@@ -57,7 +59,7 @@ record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig con
                 if (!roots.contains(selector)) {
                     roots.add(selector);
                 }
-                directories.add(path.getParent());
+                if (searchBesideExplicitFiles) directories.add(path.getParent());
             }
             for (var directory : searchDirectories) {
                 cancellation.throwIfCancellationRequested();
@@ -71,7 +73,7 @@ record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig con
                 addNeighbouringSources(directories, workspace, cancellation);
             }
             if (!roots.isEmpty()) {
-                resolveModelImports(workspace, roots, cancellation);
+                resolveModelImports(workspace, roots, header, cancellation);
                 var plan = compile(workspace, roots, cancellation);
                 for (var model : plan.models()) {
                     namedModels.add(model.name().declared().last());
@@ -92,7 +94,7 @@ record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig con
                     roots.add(new ModelSelector.ByName(name, version, Optional.empty()));
                 }
             });
-            resolveModelImports(workspace, roots, cancellation);
+            resolveModelImports(workspace, roots, header, cancellation);
             return compile(workspace, roots, cancellation);
         } catch (SourceLoadException failure) {
             throw new ModelFailure("Cannot read a model source: " + failure.getMessage(), failure);
@@ -135,18 +137,20 @@ record ExplorerModels(HostRepositories.Access repositories, RepositoryConfig con
     }
 
     private void resolveModelImports(Workspace workspace, List<ModelSelector> roots,
-            CancellationToken cancellation) throws IOException {
+            XtfHeaderProbe.Header header, CancellationToken cancellation) throws IOException {
         if (!missingImports(workspace, roots, cancellation)) {
             return;
         }
         var request = new AnalysisRequest(workspace.currentRevision(), roots);
-        switch (repositories.closureService().resolve(workspace, request, RepositoryResolveOptions.defaults(configured),
+        switch (closure.resolve(workspace, request, RepositoryResolveOptions.defaults(configured),
                 cancellation)) {
             case RepositoryResolutionOutcome.Prepared prepared -> prepared.update().apply(workspace);
             case RepositoryResolutionOutcome.Cancelled cancelled -> throw new OperationCancelledException(cancelled.reason());
             case RepositoryResolutionOutcome.Rejected rejected -> throw new ModelFailure(rejected.problems().stream()
                     .limit(10)
-                    .map(problem -> problem.reason() + " " + problem.modelName())
+                    .map(problem -> problem.reason() + " " + problem.modelName()
+                            + header.models().getOrDefault(problem.modelName(), Optional.empty())
+                            .map(version -> " (version " + version + ")").orElse(""))
                     .collect(Collectors.joining("\n", "Model resolution rejected.\n", "")));
             case RepositoryResolutionOutcome.Stale ignored -> throw new ModelFailure("Model sources changed during resolution.");
         }

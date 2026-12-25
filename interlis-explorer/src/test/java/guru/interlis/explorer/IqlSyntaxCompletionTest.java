@@ -115,6 +115,35 @@ class IqlSyntaxCompletionTest {
     }
 
     @Test
+    void completesSyntaxWithoutAModel() {
+        assertEquals(List.of("SELECT"), syntaxTexts("sel|"));
+        assertTrue(syntaxTexts("SHOW |").contains("MODELS"));
+        assertTrue(syntaxTexts("SELECT COAL| FROM Unique").contains("COALESCE"));
+        assertTrue(syntaxTexts("SELECT INTERLIS.le| FROM Unique").contains("len"));
+        assertTrue(syntaxTexts("SELECT * FROM Uni|").isEmpty());
+        assertTrue(syntaxTexts("SELECT u->la| FROM Unique u").isEmpty());
+    }
+
+    @Test
+    void skipsCommentsAndLiteralsAndResumesAtTheirEnd() {
+        var plan = plan();
+        for (String query : List.of("SELECT !! la|", "SELECT !! la|\nlabel FROM Unique",
+                "SELECT /* la| */ label FROM Unique", "SELECT /* unfinished|",
+                "SELECT \"lab|el\" FROM Unique", "SELECT \"unfinished|")) {
+            assertTrue(texts(plan, query).isEmpty(), query);
+            assertTrue(syntaxTexts(query).isEmpty(), query);
+        }
+        assertTrue(texts(plan, "SELECT /* closed */| FROM Unique").contains("label"));
+        assertTrue(texts(plan, "SELECT !! closed\n| FROM Unique").contains("label"));
+        assertTrue(texts(plan, "SELECT \"closed\"| FROM Unique").contains("FROM"));
+        assertTrue(syntaxTexts("SELECT \"closed\"| FROM Unique").contains("FROM"));
+    }
+
+    private static List<String> syntaxTexts(String marked) {
+        return Iql.complete(marked.replace("|", ""), marked.indexOf('|')).stream().map(Iql.Completion::text).toList();
+    }
+
+    @Test
     void completesUniqueSourcesAndReplacesWholeEnumerationSegments() {
         var plan = plan();
         assertEquals(List.of("Unique"), texts(plan, "SELECT * FROM Uni|que"));

@@ -495,6 +495,7 @@ def bundleJar = tasks.register('bundleJar', Jar) {
     destinationDirectory = layout.buildDirectory.dir('libs')
     from(compilePlugin) { include '**/*.class' }
     from 'plugin.xml'
+    into('icons') { from 'icons/interlis-database.svg', 'icons/interlis-database-large.svg' }
     into('lib') { from configurations.pluginRuntime }
     inputs.property('bundleVersion', bundleVersion)
     manifest.from(bundleManifest) {

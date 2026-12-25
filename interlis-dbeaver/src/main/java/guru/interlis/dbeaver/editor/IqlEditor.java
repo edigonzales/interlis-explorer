@@ -8,6 +8,7 @@ import guru.interlis.execution.OperationCancelledException;
 import guru.interlis.explorer.Iql;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.ListenerList;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
@@ -41,9 +42,12 @@ import org.jkiss.dbeaver.Log;
 import org.jkiss.dbeaver.model.DBPDataSourceContainer;
 import org.jkiss.dbeaver.model.DBPEventListener;
 import org.jkiss.dbeaver.model.app.DBPDataSourceRegistry;
+import org.jkiss.dbeaver.model.preferences.DBPPreferenceListener;
+import org.jkiss.dbeaver.model.preferences.DBPPreferenceStore;
 import org.jkiss.dbeaver.model.runtime.AbstractJob;
 import org.jkiss.dbeaver.model.runtime.DBRProgressMonitor;
 import org.jkiss.dbeaver.runtime.DBWorkbench;
+import org.jkiss.dbeaver.ui.editors.StringEditorInput;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -52,18 +56,26 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import static org.jkiss.dbeaver.ui.editors.sql.SQLPreferenceConstants.SQL_FORMAT_BOLD_KEYWORDS;
+
 public final class IqlEditor extends TextEditor {
     private static final Log LOG = Log.getLog(IqlEditor.class);
+    private static final int COMPLETION_DELAY_MS = 250;
     private final Assistant assistant = new Assistant();
+    private final Runnable showPendingCompletion = this::showPendingCompletion;
     private final Set<DBPDataSourceRegistry> registries = new HashSet<>();
     private final ListenerList<Consumer<Optional<QuerySelection>>> selectionListeners = new ListenerList<>();
     private DBPEventListener connectionListener;
+    private DBPPreferenceStore globalPreferences;
+    private DBPPreferenceStore connectionPreferences;
+    private DBPPreferenceListener keywordStyleListener;
     private Combo connections;
     private DBPDataSourceContainer connection;
     private InterlisDataSource displayedSession;
     private List<? extends DBPDataSourceContainer> choices = List.of();
     private long binding;
     private IqlProposal.Context offered;
+    private IqlProposal.Context pendingCompletion;
     private Label queryStatus;
     private Button execute;
     private Button cancel;
@@ -72,6 +84,7 @@ public final class IqlEditor extends TextEditor {
     private Optional<QuerySelection> resultSelection = Optional.empty();
 
     public IqlEditor() {
+        assistant.setShowEmptyList(false);
         setSourceViewerConfiguration(new SourceViewerConfiguration() {
             @Override
             public ContentAssistant getContentAssistant(ISourceViewer viewer) {
@@ -82,7 +95,7 @@ public final class IqlEditor extends TextEditor {
 
             @Override
             public PresentationReconciler getPresentationReconciler(ISourceViewer viewer) {
-                var presentation = new IqlPresentation(viewer.getTextWidget());
+                var presentation = new IqlPresentation(viewer.getTextWidget(), IqlEditor.this::boldKeywords);
                 var reconciler = new PresentationReconciler();
                 reconciler.setDamager(presentation, IDocument.DEFAULT_CONTENT_TYPE);
                 reconciler.setRepairer(presentation, IDocument.DEFAULT_CONTENT_TYPE);
@@ -93,12 +106,13 @@ public final class IqlEditor extends TextEditor {
 
     @Override
     public void createPartControl(Composite parent) {
+        globalPreferences = DBWorkbench.getPlatform().getPreferenceStore();
         var panel = new Composite(parent, SWT.NONE);
         var layout = new GridLayout();
         layout.marginWidth = layout.marginHeight = 0;
         panel.setLayout(layout);
         var header = new Composite(panel, SWT.NONE);
-        header.setLayout(new GridLayout(4, false));
+        header.setLayout(new GridLayout(5, false));
         header.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         new Label(header, SWT.NONE).setText("INTERLIS connection:");
         connections = new Combo(header, SWT.DROP_DOWN | SWT.READ_ONLY);
@@ -116,6 +130,13 @@ public final class IqlEditor extends TextEditor {
         cancel.setText("Cancel");
         cancel.setEnabled(false);
         cancel.addListener(SWT.Selection, event -> invalidateQuery("IQL query cancelled."));
+        var suggest = new Button(header, SWT.PUSH);
+        suggest.setText("Suggest");
+        suggest.setToolTipText("Show IQL suggestions at the cursor (Ctrl+Space). Write FROM first to complete attributes.");
+        suggest.addListener(SWT.Selection, event -> {
+            getSourceViewer().getTextWidget().setFocus();
+            showCompletion();
+        });
 
         var sash = new SashForm(panel, SWT.VERTICAL);
         sash.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
@@ -133,18 +154,28 @@ public final class IqlEditor extends TextEditor {
         connectionListener = event -> display.asyncExec(() -> {
             if (!connections.isDisposed()) refreshConnections();
         });
-        refreshConnections();
         var themes = PlatformUI.getWorkbench().getThemeManager();
-        IPropertyChangeListener themeListener = event -> display.asyncExec(() -> {
+        Runnable refreshPresentation = () -> display.asyncExec(() -> {
             if (!widget.isDisposed()) viewer.invalidateTextPresentation();
         });
+        IPropertyChangeListener themeListener = event -> refreshPresentation.run();
+        keywordStyleListener = event -> {
+            if (SQL_FORMAT_BOLD_KEYWORDS.equals(event.getProperty())) refreshPresentation.run();
+        };
         themes.addPropertyChangeListener(themeListener);
-        widget.addDisposeListener(event -> themes.removePropertyChangeListener(themeListener));
+        globalPreferences.addPropertyChangeListener(keywordStyleListener);
+        widget.addDisposeListener(event -> {
+            themes.removePropertyChangeListener(themeListener);
+            globalPreferences.removePropertyChangeListener(keywordStyleListener);
+            if (connectionPreferences != null) connectionPreferences.removePropertyChangeListener(keywordStyleListener);
+        });
+        refreshConnections();
 
         ((ITextViewerExtension) viewer).prependVerifyKeyListener(event -> {
+            if (event.keyCode == SWT.ESC) cancelPendingCompletion();
             if ((event.keyCode == SWT.SPACE || event.character == ' ') && event.stateMask == SWT.CTRL) {
                 event.doit = false;
-                assistant.showPossibleCompletions();
+                showCompletion();
             }
             if ((event.keyCode == SWT.CR || event.keyCode == SWT.KEYPAD_CR) && event.stateMask == SWT.MOD1) {
                 event.doit = false;
@@ -152,8 +183,10 @@ public final class IqlEditor extends TextEditor {
             }
         });
         widget.addCaretListener(event -> {
-            if (offered != null && !offered.equals(context())) dismiss();
+            if (offered != null && !offered.equals(context())) hideProposals();
+            if (pendingCompletion != null && !pendingCompletion.equals(context())) cancelPendingCompletion();
         });
+        widget.addListener(SWT.FocusOut, event -> cancelPendingCompletion());
         viewer.addTextListener(event -> {
             var edit = event.getDocumentEvent();
             if (edit == null) return;
@@ -164,25 +197,31 @@ public final class IqlEditor extends TextEditor {
                 // Let a proposal finish its own edit. Never close a newer popup.
                 if (!widget.isDisposed() && offered == null) assistant.hide();
             });
-            if (!">".equals(edit.getText()) || edit.getLength() != 0 || edit.getOffset() == 0) return;
-            var document = edit.getDocument();
-            int offset = edit.getOffset();
-            if (!"->".equals(readArrow(document, offset))) return;
-            var trigger = new IqlProposal.Context(document, offset + 1, activeSession(), binding);
-            display.asyncExec(() -> {
-                if (!widget.isDisposed() && trigger.equals(context()) && trigger.session() != null) {
-                    assistant.showPossibleCompletions();
-                }
-            });
+            if (!widget.isFocusControl()) return;
+            int inserted = edit.getText() == null ? 0 : edit.getText().length();
+            pendingCompletion = new IqlProposal.Context(edit.getDocument(), edit.getOffset() + inserted,
+                    activeSession(), binding);
+            display.timerExec(COMPLETION_DELAY_MS, showPendingCompletion);
         });
     }
 
-    private static String readArrow(IDocument document, int offset) {
-        try {
-            return document.get(offset - 1, 2);
-        } catch (org.eclipse.jface.text.BadLocationException ignored) {
-            return "";
+    private void showPendingCompletion() {
+        var requested = pendingCompletion;
+        cancelPendingCompletion();
+        if (requested == null) return;
+        var widget = getSourceViewer().getTextWidget();
+        if (!widget.isDisposed() && widget.isFocusControl() && requested.equals(context())) {
+            assistant.showPossibleCompletions();
         }
+    }
+
+    private void showCompletion() {
+        cancelPendingCompletion();
+        assistant.showPossibleCompletions();
+    }
+
+    private void cancelPendingCompletion() {
+        pendingCompletion = null;
     }
 
     void selectConnection(DBPDataSourceContainer selected) {
@@ -208,6 +247,7 @@ public final class IqlEditor extends TextEditor {
             binding++;
             dismiss();
         }
+        refreshKeywordPreferences();
         var session = activeSession();
         if (displayedSession != session) {
             dismiss();
@@ -229,6 +269,20 @@ public final class IqlEditor extends TextEditor {
         connections.select(index + 1);
     }
 
+    private void refreshKeywordPreferences() {
+        var preferences = connection == null ? null : connection.getPreferenceStore();
+        if (connectionPreferences == preferences) return;
+        if (connectionPreferences != null) connectionPreferences.removePropertyChangeListener(keywordStyleListener);
+        connectionPreferences = preferences;
+        if (connectionPreferences != null) connectionPreferences.addPropertyChangeListener(keywordStyleListener);
+        getSourceViewer().invalidateTextPresentation();
+    }
+
+    private boolean boldKeywords() {
+        var preferences = connectionPreferences == null ? globalPreferences : connectionPreferences;
+        return preferences.getBoolean(SQL_FORMAT_BOLD_KEYWORDS);
+    }
+
     private InterlisDataSource activeSession() {
         return connection == null ? null : InterlisDataSource.current(connection);
     }
@@ -247,17 +301,24 @@ public final class IqlEditor extends TextEditor {
     }
 
     private void dismiss() {
+        cancelPendingCompletion();
+        hideProposals();
+    }
+
+    private void hideProposals() {
         offered = null;
         assistant.hide();
     }
 
     @Override
     protected void doSetInput(IEditorInput input) throws CoreException {
+        cancelPendingCompletion();
         invalidateQuery("");
         super.doSetInput(input);
     }
 
-    private void executeQuery() {
+    void executeQuery() {
+        dismiss();
         var session = activeSession();
         if (session == null) return;
         var viewer = getSourceViewer();
@@ -265,7 +326,6 @@ public final class IqlEditor extends TextEditor {
         var range = viewer.getSelectedRange();
         if (document == null || range.x < 0) return;
         var input = IqlQueryText.from(document.get(), range.x, range.y);
-        dismiss();
         invalidateQuery("Running IQL…");
         var display = viewer.getTextWidget().getDisplay();
         var job = new QueryJob(session, document, input);
@@ -279,6 +339,12 @@ public final class IqlEditor extends TextEditor {
         });
         job.setUser(true);
         job.schedule();
+    }
+
+    @Override
+    public void doSave(IProgressMonitor monitor) {
+        if (getEditorInput() instanceof StringEditorInput) doSaveAs();
+        else super.doSave(monitor);
     }
 
     private void finishQuery(QueryJob job, IStatus status) {
@@ -339,6 +405,7 @@ public final class IqlEditor extends TextEditor {
 
     @Override
     public void dispose() {
+        cancelPendingCompletion();
         invalidateQuery("");
         publishResultSelection(Optional.empty());
         selectionListeners.clear();
@@ -386,7 +453,7 @@ public final class IqlEditor extends TextEditor {
         public ICompletionProposal[] computeCompletionProposals(ITextViewer viewer, int offset) {
             var context = context();
             if (context == null || offset != context.caret()) return new ICompletionProposal[0];
-            var proposals = IqlProposal.compute(context, IqlEditor.this::context);
+            var proposals = IqlProposal.compute(context, IqlEditor.this::context, IqlEditor.this::cancelPendingCompletion);
             offered = proposals.isEmpty() ? null : context;
             return proposals.toArray(ICompletionProposal[]::new);
         }

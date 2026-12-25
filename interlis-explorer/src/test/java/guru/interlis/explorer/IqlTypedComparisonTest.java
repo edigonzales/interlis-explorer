@@ -104,6 +104,21 @@ class IqlTypedComparisonTest {
             assertEquals(List.of("lm"), IqlTest.completionTexts(plan, "SELECT CONVERT_UNIT(length, " + prefix + "l|) FROM Item"));
         }
         assertTrue(IqlTest.completionTexts(plan, "SELECT CONVERT_UNIT(length, TypedComparison.k|) FROM Item").contains("km"));
+        assertEquals(List.of("km"), IqlTest.completionTexts(plan, "SELECT CONVERT_UNIT(length, k|) FROM Item"));
+        assertEquals(List.of("km"), IqlTest.completionTexts(plan, SELECT + "length > 2 [k|]"));
+    }
+
+    @Test
+    void qualifiesAmbiguousUnitNamesUnlessUsingResolvesTheShortName() {
+        var plan = plan(MODEL + """
+                MODEL OtherUnits AT "https://example.org" VERSION "1" =
+                  XMLNS "urn:other-units";
+                  UNIT Kilometre [km] = 1000 [INTERLIS.m];
+                END OtherUnits.
+                """, "TypedComparison", "OtherUnits");
+        String query = "SELECT CONVERT_UNIT(length, k|m) FROM TypedComparison.Data.Item";
+        assertEquals(List.of("OtherUnits.km", "TypedComparison.km"), IqlTest.completionTexts(plan, query));
+        assertEquals(List.of("km"), IqlTest.completionTexts(plan, "USING TypedComparison " + query));
     }
 
     @Test
@@ -198,9 +213,14 @@ class IqlTypedComparisonTest {
     }
 
     private static TransferPlan plan() {
-        var source = new SourceText(new SourceId("fixture:/TypedComparison.ili"), new SourceRevision(1), MODEL);
-        var root = new ModelSelector.ByName("TypedComparison", Optional.empty(), Optional.empty());
-        var request = new CompilationRequest(List.of(root), SourceSet.of(Map.of(source.id(), source)), CompilerOptions.defaults());
+        return plan(MODEL, "TypedComparison");
+    }
+
+    private static TransferPlan plan(String model, String... roots) {
+        var source = new SourceText(new SourceId("fixture:/TypedComparison.ili"), new SourceRevision(1), model);
+        var selected = java.util.Arrays.stream(roots).<ModelSelector>map(
+                name -> new ModelSelector.ByName(name, Optional.empty(), Optional.empty())).toList();
+        var request = new CompilationRequest(selected, SourceSet.of(Map.of(source.id(), source)), CompilerOptions.defaults());
         var outcome = CompilerEngines.create().compile(request, RUN);
         var schema = assertInstanceOf(CompilationOutcome.Succeeded.class, outcome, outcome::toString).schema();
         return assertInstanceOf(TransferPlanningResult.Ready.class,

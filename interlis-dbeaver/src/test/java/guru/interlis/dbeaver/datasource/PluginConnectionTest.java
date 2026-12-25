@@ -149,15 +149,90 @@ class PluginConnectionTest {
     }
 
     @Test
+    void detectsModelsLocallyAndAlwaysKeepsThePublicRepositoryLast() throws Exception {
+        var read = settingsType.getDeclaredMethod("read", configurationType);
+        var locations = settingsType.getDeclaredMethod("modelSources");
+        var save = settingsType.getDeclaredMethod("save", configurationType);
+        read.setAccessible(true);
+        locations.setAccessible(true);
+        save.setAccessible(true);
+        var property = configurationType.getMethod("getProviderProperty", String.class);
+
+        var fresh = read.invoke(null, configurationType.getConstructor().newInstance());
+        assertEquals("", locations.invoke(fresh));
+        var connection = connection(A, "", "", "");
+        var set = configurationType.getMethod("setProviderProperty", String.class, String.class);
+        set.invoke(connection.configuration(), "interlis.publicRepository", "false");
+        set.invoke(connection.configuration(), "interlis.modelSources", "https://models.interlis.ch/\nextra-models");
+        var current = read.invoke(null, connection.configuration());
+        save.invoke(current, connection.configuration());
+        assertNull(property.invoke(connection.configuration(), "interlis.publicRepository"));
+        assertNull(property.invoke(connection.configuration(), "interlis.modelDirectories"));
+        var configMethod = settingsType.getDeclaredMethod("repositoryConfig", Path.class);
+        configMethod.setAccessible(true);
+        var config = configMethod.invoke(read.invoke(null, connection.configuration()), A.getParent());
+        var ordered = (List<?>) config.getClass().getMethod("sources").invoke(config);
+        var uris = new java.util.ArrayList<String>();
+        for (var entry : ordered) {
+            var base = entry.getClass().getMethod("base").invoke(entry);
+            uris.add(base.getClass().getMethod("uri").invoke(base).toString());
+        }
+        assertEquals(List.of(A.getParent().toUri().toString(),
+                A.getParent().resolve("extra-models").toUri().toString(), "https://models.interlis.ch/"), uris);
+        var source = open(connection, monitor());
+        try {
+            assertNotNull(child(child(model(source, "RelationsDemo"), "Data"), "Item"));
+        } finally {
+            shutdown(source);
+        }
+    }
+
+    @Test
+    void migratesOldSearchLocationsWithoutLosingFilesOrDirectoryOrder() throws Exception {
+        var config = configurationType.getConstructor().newInstance();
+        var set = configurationType.getMethod("setProviderProperty", String.class, String.class);
+        set.invoke(config, "interlis.modelFiles", "local.ili");
+        set.invoke(config, "interlis.modelDirectories", "first\nsecond");
+        set.invoke(config, "interlis.repositories", "https://example.invalid/models");
+        var read = settingsType.getDeclaredMethod("read", configurationType);
+        var save = settingsType.getDeclaredMethod("save", configurationType);
+        read.setAccessible(true);
+        save.setAccessible(true);
+        save.invoke(read.invoke(null, config), config);
+        var property = configurationType.getMethod("getProviderProperty", String.class);
+        assertEquals("first\nsecond\nhttps://example.invalid/models/", property.invoke(config, "interlis.modelSources"));
+        assertEquals("local.ili", property.invoke(config, "interlis.modelFiles"));
+        assertNull(property.invoke(config, "interlis.repositories"));
+    }
+
+    @Test
+    void headerCheckReadsModelNamesWithoutImportingTheBody(@TempDir Path input) throws Exception {
+        var before = storeDirectories();
+        var truncated = Files.writeString(input.resolve("header-only.xtf"),
+                Files.readString(A).substring(0, Files.readString(A).indexOf("<i:datasection")));
+        var tokenType = explorer.loadClass("guru.interlis.execution.CancellationToken");
+        var token = tokenType.getMethod("none").invoke(null);
+        var check = explorer.loadClass(PACKAGE + "InterlisConnectionPage")
+                .getDeclaredMethod("inspectHeader", Path.class, tokenType);
+        check.setAccessible(true);
+        var header = check.invoke(null, truncated, token);
+        assertEquals(Map.of("RelationsDemo", Optional.empty()), header.getClass().getMethod("models").invoke(header));
+        var invalid = Files.writeString(input.resolve("invalid.xtf"), "<not-xtf/>");
+        assertThrows(InvocationTargetException.class, () -> check.invoke(null, invalid, token));
+        assertEquals(before, storeDirectories());
+        assertNotNull(explorer.getEntry("icons/interlis-database-large.svg"));
+    }
+
+    @Test
     void retainsEachConfigurationAndReconnectsToANewStoreWithoutAffectingTheOtherConnection() throws Exception {
         var before = storeDirectories();
         var first = connection(A, A_MODEL.getFileName().toString(), "", "https://example.invalid/model-index");
         var second = connection(B, B_MODEL.getFileName().toString(), "", "");
         assertEquals("https://example.invalid/model-index",
                 configurationType.getMethod("getProviderProperty", String.class)
-                        .invoke(first.configuration(), "interlis.repositories"));
+                         .invoke(first.configuration(), "interlis.modelSources"));
         assertEquals("", configurationType.getMethod("getProviderProperty", String.class)
-                .invoke(second.configuration(), "interlis.repositories"));
+                .invoke(second.configuration(), "interlis.modelSources"));
         var sourceA = open(first, monitor());
         try {
             var oldTopic = child(model(sourceA, "RelationsDemo"), "Data");
@@ -207,11 +282,13 @@ class PluginConnectionTest {
     }
 
     @Test
-    void distinguishesMissingInputMissingModelImportFailureAndCancellation(@TempDir Path input) throws Exception {
+    void distinguishesMissingInputInvalidModelImportFailureAndCancellation(@TempDir Path input) throws Exception {
         var before = storeDirectories();
         var absent = connection(A, input.resolve("absent.ili").toString(), "", "");
         assertOpenFailure(absent, monitor(), "Cannot access INTERLIS input", "absent.ili");
-        assertOpenFailure(connection(A, "", "", ""), monitor(), "Cannot prepare INTERLIS models", "RelationsDemo");
+        var invalidModel = Files.writeString(input.resolve("invalid.ili"),
+                Files.readString(A_MODEL).replace("title : TEXT;", "title : UndefinedType;"));
+        assertOpenFailure(connection(A, invalidModel.toString(), "", ""), monitor(), "Cannot prepare INTERLIS models", "");
         var broken = input.resolve("truncated.xtf");
         Files.writeString(broken, Files.readString(A).replace("</i:transfer>", ""));
         assertOpenFailure(connection(broken, A_MODEL.toString(), "", ""), monitor(), "Cannot import", "");
@@ -327,6 +404,7 @@ class PluginConnectionTest {
                 assertTrue(editor.labels().containsAll(List.of("title", "details")));
                 editor.apply(editor.proposal("title"));
                 assertEquals(prefix + "title" + suffix, editor.text());
+                assertEquals(1, editor.applied);
 
                 editor.edit(prefix + "tixle" + suffix, prefix.length() + 2);
                 editor.apply(editor.proposal("title"));
@@ -360,6 +438,11 @@ class PluginConnectionTest {
                 editor.apply(old);
                 assertEquals(prefix + suffix, editor.text(), "Disconnected session");
                 assertTrue(editor.labels().isEmpty());
+                assertEquals(3, editor.applied, "Only applied proposals notify the editor");
+                editor.edit("SEL", 3);
+                assertEquals(List.of("SELECT"), editor.labels(), "Syntax suggestions while disconnected");
+                editor.apply(editor.proposal("SELECT"));
+                assertEquals("SELECT", editor.text());
             } finally {
                 shutdown(sourceB);
             }
@@ -422,7 +505,7 @@ class PluginConnectionTest {
     }
 
     @Test
-    void previewSearchUsesDisplayedCellsAndDistinguishesProjectionErrorsFromNull() throws Exception {
+    void previewDisplaysMissingValuesAsNullWithoutLosingTheirTransferState() throws Exception {
         var source = open(connection(B.resolveSibling("geometry.xtf"), B_MODEL.toString(), "", ""), monitor());
         try {
             var result = query(source, """
@@ -435,9 +518,20 @@ class PluginConnectionTest {
             var row = readResult(result, selected, bindings).getFirst();
             var cells = (List<?>) property(selected.getFirst(), "cells");
             assertNull(row[1]);
+            assertNull(row[2], "Missing values use the native DBeaver null rendering");
             assertNull(property(cells.get(2), "value"));
+            assertEquals("NULL", property(cells.get(1), "state").toString());
+            assertEquals("MISSING", property(cells.get(2), "state").toString());
             assertNull(property(cells.get(3), "value"));
             assertInstanceOf(byte[].class, row[4]);
+
+            var inspected = inspect(inspectionRequest(source, occurrence(selected.getFirst())));
+            var missing = entry((List<?>) property(inspected, "roots"), "count");
+            var plan = property(inspected, "plan");
+            var labels = explorer.loadClass("guru.interlis.dbeaver.inspector.InspectorLabels");
+            var valueLabel = labels.getDeclaredMethod("value", missing.getClass(), plan.getClass());
+            valueLabel.setAccessible(true);
+            assertEquals("[NULL]", valueLabel.invoke(null, missing, plan));
 
             var searchType = explorer.loadClass("org.jkiss.dbeaver.ui.controls.findandreplace.SearchQuickFilterInfo");
             var search = searchType.getConstructor(String.class, boolean.class, boolean.class, boolean.class);
@@ -447,16 +541,18 @@ class PluginConnectionTest {
             var matches = adapter.getDeclaredMethod("matches", Object[].class, List.class, searchType,
                     formatType, boolean.class);
             matches.setAccessible(true);
-            for (var text : List.of("missing", "projection error", "explicit radius", "wkb bytes", "visible")) {
+            for (var text : List.of("null", "projection error", "explicit radius", "wkb bytes", "visible")) {
                 assertEquals(true, matches.invoke(null, row, bindings,
                         search.newInstance(text, false, false, false), ui, false), text);
             }
-            for (var text : List.of("hidden tail", "[B@", "INTERLIS row identity")) {
+            for (var text : List.of("missing", "hidden tail", "[B@", "INTERLIS row identity")) {
                 assertEquals(false, matches.invoke(null, row, bindings,
                         search.newInstance(text, false, false, false), ui, false), text);
             }
             assertEquals(false, matches.invoke(null, row, List.of(bindings.get(1)),
                     search.newInstance("projection error", false, false, false), ui, false));
+            assertEquals(true, matches.invoke(null, row, List.of(bindings.get(2)),
+                    search.newInstance("null", false, false, false), ui, false));
         } finally {
             shutdown(source);
         }
@@ -878,6 +974,7 @@ class PluginConnectionTest {
         private final Object document = explorer.loadClass("org.eclipse.jface.text.Document").getConstructor().newInstance();
         private int caret;
         private Object source;
+        private int applied;
 
         EditorCompletion() throws ReflectiveOperationException {}
 
@@ -896,12 +993,12 @@ class PluginConnectionTest {
         }
 
         private List<?> proposalsAt(int offset) throws ReflectiveOperationException {
-            var compute = implementation.getDeclaredMethod("compute", context, Supplier.class);
+            var compute = implementation.getDeclaredMethod("compute", context, Supplier.class, Runnable.class);
             compute.setAccessible(true);
             var constructor = context.getDeclaredConstructor(documentType, int.class, sourceType, long.class);
             constructor.setAccessible(true);
             return (List<?>) compute.invoke(null, constructor.newInstance(document, offset, source, 0L),
-                    (Supplier<?>) this::context);
+                    (Supplier<?>) this::context, (Runnable) () -> applied++);
         }
 
         private String label(Object proposal) throws ReflectiveOperationException {
@@ -955,9 +1052,11 @@ class PluginConnectionTest {
 
     private static TestConnection connection(Path delivery, String files, String directories, String repositories)
             throws ReflectiveOperationException {
-        var constructor = settingsType.getDeclaredConstructor(String.class, String.class, String.class, String.class);
+        var constructor = settingsType.getDeclaredConstructor(String.class, String.class, String.class);
         constructor.setAccessible(true);
-        var settings = constructor.newInstance(delivery.toString(), files, directories, repositories);
+        var locations = java.util.stream.Stream.of(directories, repositories).filter(text -> !text.isBlank())
+                .collect(java.util.stream.Collectors.joining("\n"));
+        var settings = constructor.newInstance(delivery.toString(), files, locations);
         var save = settingsType.getDeclaredMethod("save", configurationType);
         save.setAccessible(true);
         var config = configurationType.getConstructor().newInstance();

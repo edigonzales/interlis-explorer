@@ -10,7 +10,8 @@ ihrer Wurzel.
 ## Einmalige Einrichtung
 
 Im GitHub-Repository unter **Settings → Pages** GitHub Actions als Quelle
-wählen und das Deployment für `main` zulassen. Für das SDK die Actions-Secrets
+wählen und das Deployment für `main` zulassen. Für das SDK in der auf den Branch `main` beschränkten Umgebung
+`jvm-snapshots` die Actions-Secrets
 `SOGEO_MAVEN_USERNAME` und `SOGEO_MAVEN_PASSWORD` mit Schreibrecht für Snapshots
 einrichten. Die optionalen Mirror-Secrets heissen `SOGEO_MAVEN_MIRROR_USERNAME`
 und `SOGEO_MAVEN_MIRROR_PASSWORD`. In den Checkout gehören keine Zugangsdaten.

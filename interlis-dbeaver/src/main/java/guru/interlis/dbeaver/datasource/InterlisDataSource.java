@@ -45,12 +45,13 @@ public final class InterlisDataSource extends AbstractSimpleDataSource<InterlisM
                 cancellation.throwIfCancellationRequested();
                 var delivery = settings.deliveryPath();
                 var base = delivery.getParent();
-                var config = settings.repositoryConfig();
+                var config = settings.repositoryConfig(base);
                 monitor.subTask("Resolve models and import XTF");
                 try (var repositories = HostRepositories.createObserved(base,
-                        RepositoryCacheConfiguration.disabled(), ignored -> {})) {
-                    opened = ExplorerSession.open(delivery, settings.modelPaths(base), settings.searchDirectories(base),
-                            repositories, config, false, cancellation);
+                        RepositoryCacheConfiguration.defaults(java.nio.file.Path.of(System.getProperty("user.home"))),
+                        ignored -> {})) {
+                    var models = settings.modelPaths(base);
+                    opened = ExplorerSession.openWithModelSources(delivery, models, repositories, config, false, cancellation);
                 }
                 monitor.subTask("Read INTERLIS navigator metadata");
                 var entries = NavigatorEntry.read(this, opened, cancellation);

@@ -16,7 +16,7 @@ Exitcode. Fehler beim Öffnen eines Datensatzes erscheinen im Fenster.
 
 ## Lieferung untersuchen
 
-1. Wähle **Open dataset…**, die ILI-Dateien einschliesslich ihrer Imports und danach die XTF-FULL-Datei.
+1. Wähle **Open dataset…**, dann die XTF-FULL-Datei. Die Anwendung sucht die im Header genannten Modelle zuerst im XTF-Ordner. Mit **Choose specific ILI files** wählst du zusätzlich explizite Modelldateien. Deren Ordner werden vor den öffentlichen Modellrepositories durchsucht.
 2. Öffne im Baum eine Klasse oder Assoziation. **Show all models** erweitert die Auswahl.
 3. Wähle ein Objekt. Die Inspektion zeigt die Attribute in Modellreihenfolge. Folge einer Rolle und verwende **Back** für den Rückweg.
 4. **Validate object** prüft das ausgewählte Objekt mit dem ursprünglichen Basket. Eine lokale Prüfung kann datensatzweite Regeln offenlassen.

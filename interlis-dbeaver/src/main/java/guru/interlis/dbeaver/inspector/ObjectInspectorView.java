@@ -3,6 +3,7 @@ package guru.interlis.dbeaver.inspector;
 import guru.interlis.dbeaver.editor.IqlEditor;
 import guru.interlis.dbeaver.inspector.InspectionHistory.Move;
 import guru.interlis.dbeaver.inspector.InspectionHistory.ViewState;
+import guru.interlis.dbeaver.result.IqlResult;
 import guru.interlis.dbeaver.result.QuerySelection;
 import guru.interlis.execution.OperationCancelledException;
 import guru.interlis.explorer.ObjectInspection.Entry;
@@ -12,6 +13,7 @@ import org.eclipse.core.runtime.jobs.IJobChangeEvent;
 import org.eclipse.core.runtime.jobs.JobChangeAdapter;
 import org.eclipse.jface.resource.JFaceColors;
 import org.eclipse.jface.viewers.ColumnLabelProvider;
+import org.eclipse.jface.viewers.ColumnViewerToolTipSupport;
 import org.eclipse.jface.viewers.IElementComparer;
 import org.eclipse.jface.viewers.ITreeContentProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
@@ -34,6 +36,7 @@ import org.eclipse.ui.IWorkbenchPartReference;
 import org.eclipse.ui.part.ViewPart;
 import org.jkiss.dbeaver.model.runtime.AbstractJob;
 import org.jkiss.dbeaver.model.runtime.DBRProgressMonitor;
+import org.jkiss.dbeaver.ui.controls.resultset.ResultSetThemeSettings;
 
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -105,6 +108,7 @@ public final class ObjectInspectorView extends ViewPart {
         });
         column("Attribute", 190, Entry::label, false);
         column("Value", 380, entry -> InspectorLabels.value(entry, shown.plan()), true);
+        ColumnViewerToolTipSupport.enableFor(tree);
         var control = tree.getTree();
         control.addListener(SWT.MouseMove, event -> control.setCursor(
                 targetAt(event.x, event.y) == null ? null : control.getDisplay().getSystemCursor(SWT.CURSOR_HAND)));
@@ -138,15 +142,21 @@ public final class ObjectInspectorView extends ViewPart {
         return button;
     }
 
-    private void column(String name, int width, Function<Entry, String> text, boolean links) {
+    private void column(String name, int width, Function<Entry, String> text, boolean valueColumn) {
         var column = new TreeViewerColumn(tree, SWT.NONE);
         column.getColumn().setText(name);
         column.getColumn().setWidth(width);
         column.setLabelProvider(new ColumnLabelProvider() {
             @Override public String getText(Object element) { return text.apply((Entry) element); }
             @Override public Color getForeground(Object element) {
-                return links && ((Entry) element).targetPosition().isPresent()
+                if (!valueColumn) return null;
+                var entry = (Entry) element;
+                if (InspectorLabels.isMissing(entry)) return ResultSetThemeSettings.instance.foregroundNull;
+                return entry.targetPosition().isPresent()
                         ? JFaceColors.getHyperlinkText(tree.getControl().getDisplay()) : null;
+            }
+            @Override public String getToolTipText(Object element) {
+                return valueColumn && InspectorLabels.isMissing((Entry) element) ? IqlResult.MISSING_TOOLTIP : null;
             }
         });
     }

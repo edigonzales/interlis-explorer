@@ -25,8 +25,10 @@ Gson und Eclipse von der Zielplattform und lädt DuckDB aus dem Bundle.
 Der [Quellstand](https://github.com/edigonzales/interlis-java/tree/02e97268609e8bd60805c099f2a22d6bd12e1de2)
 enthält die frühere Historie, die Prototyp-Arbeitsblätter und die Herkunft
 der übernommenen ILI- und XTF-Beispiele in `testdata/reference/iox`.
-Die Unterstützung für die automatische DBeaver-Bereitstellung stammt aus
-dem lokal weiterentwickelten Build.
+Der [Nachtrag vom 25. Dezember](https://github.com/edigonzales/interlis-java/tree/bed907a36b799555dae1a9efcc5445897db19491)
+übernimmt die gemeinsame Auflösung der Modellquellen, die IQL-Änderungen
+und die überarbeitete DBeaver-Integration. `ModelSourceLocations` bleibt im
+Repository-SDK des Compilers.
 
 Der erste eigenständige SDK-Snapshot ist `guru.interlis:interlis-explorer:0.1.0-SNAPSHOT`.
 Die beiden Java-Pakete bleiben erhalten. In modularen Anwendungen ersetzt

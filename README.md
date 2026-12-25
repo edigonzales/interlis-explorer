@@ -18,8 +18,8 @@ Starte Swing aus dem Checkout.
 ./gradlew :interlis-explorer-gui:run
 ```
 
-Wähle **Open dataset…**, [RelationsDemo.ili](testdata/reference/iox/ili24/RelationsDemo.ili)
-und danach [relations-demo.xtf](testdata/reference/iox/ili24/relations-demo.xtf).
+Wähle **Open dataset…** und [relations-demo.xtf](testdata/reference/iox/ili24/relations-demo.xtf).
+Die Anwendung findet [RelationsDemo.ili](testdata/reference/iox/ili24/RelationsDemo.ili) im selben Ordner.
 Führe im IQL-Editor diese Abfrage aus.
 
 ```sql

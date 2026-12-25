@@ -4,11 +4,16 @@ import guru.interlis.dbeaver.datasource.InterlisDataSource;
 import guru.interlis.dbeaver.inspector.ObjectInspectorView;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.jface.viewers.SelectionChangedEvent;
+import org.eclipse.jface.window.DefaultToolTip;
+import org.eclipse.jface.window.ToolTip;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbenchPartSite;
 import org.eclipse.ui.IWorkbenchPage;
@@ -34,6 +39,7 @@ import org.jkiss.dbeaver.ui.controls.resultset.IResultSetDecorator;
 import org.jkiss.dbeaver.ui.controls.resultset.IResultSetDisplayFormatProvider;
 import org.jkiss.dbeaver.ui.controls.resultset.IResultSetListener;
 import org.jkiss.dbeaver.ui.controls.resultset.ResultSetDecoratorBase;
+import org.jkiss.dbeaver.ui.controls.resultset.ResultSetPresentationDescriptor;
 import org.jkiss.dbeaver.ui.controls.resultset.ResultSetRow;
 import org.jkiss.dbeaver.ui.controls.resultset.ResultSetViewer;
 
@@ -51,6 +57,8 @@ public final class IqlResultGrid implements IResultSetContainer {
     private List<Object[]> previewRows = List.of();
     private DBDAttributeBinding lastSortColumn;
     private boolean replacingRows;
+    private LightGrid tooltipGrid;
+    private DefaultToolTip missingToolTip;
 
     public IqlResultGrid(Composite parent, IWorkbenchPartSite site,
                          Consumer<Optional<QuerySelection>> selectionListener) {
@@ -79,10 +87,19 @@ public final class IqlResultGrid implements IResultSetContainer {
         viewer = new ResultSetViewer(parent, site, this) {
             @Override
             public void toggleSortOrder(DBDAttributeBinding attribute, ColumnOrder order) {
+                hideMissingToolTip();
                 super.toggleSortOrder(attribute, order);
                 lastSortColumn = attribute;
                 // Local sorting restores grid positions without emitting a selection event.
                 publishSelection();
+            }
+
+            @Override
+            public boolean switchPresentation(ResultSetPresentationDescriptor descriptor) {
+                hideMissingToolTip();
+                boolean switched = super.switchPresentation(descriptor);
+                if (switched) installMissingToolTip(getActivePresentation().getControl());
+                return switched;
             }
         };
         viewer.getControl().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
@@ -113,6 +130,7 @@ public final class IqlResultGrid implements IResultSetContainer {
 
     private void filterPreview() {
         if (data == null) return;
+        hideMissingToolTip();
         var model = viewer.getModel();
         var attributes = List.copyOf(model.getVisibleAttributes());
         var presentation = viewer.getActivePresentation();
@@ -170,12 +188,14 @@ public final class IqlResultGrid implements IResultSetContainer {
             data.readData(null, session, receiver, null, 0, 0, 0, 0);
         }
         previewRows = viewer.getModel().getAllRows().stream().map(ResultSetRow::getValues).toList();
+        installMissingToolTip(viewer.getActivePresentation().getControl());
         filter.setEnabled(true);
         publishSelection();
     }
 
     public void clear() {
         if (viewer.getControl().isDisposed()) return;
+        hideMissingToolTip();
         var previous = data;
         data = null;
         previewRows = List.of();
@@ -188,6 +208,40 @@ public final class IqlResultGrid implements IResultSetContainer {
             viewer.showEmptyPresentation();
         }
         selectionListener.accept(Optional.empty());
+    }
+
+    private void installMissingToolTip(Control control) {
+        if (!(control instanceof LightGrid grid) || grid == tooltipGrid) return;
+        tooltipGrid = grid;
+        missingToolTip = new DefaultToolTip(grid, ToolTip.NO_RECREATE, false) {
+            @Override protected Object getToolTipArea(Event event) {
+                if (data == null || grid != tooltipGrid) return null;
+                var position = grid.getCell(new Point(event.x, event.y));
+                if (position == null) return null;
+                var cell = grid.posToCell(position);
+                if (cell == null) return null;
+                Object column = cell.getColumn().getElement();
+                Object row = cell.getRow().getElement();
+                if (viewer.isRecordMode()) {
+                    Object record = column;
+                    column = row;
+                    row = record;
+                }
+                return column instanceof DBDAttributeBinding binding
+                        && binding.getMetaAttribute() instanceof IqlResultData.Column
+                        && row instanceof ResultSetRow record
+                        && data.isMissing(record.getValues(), binding.getOrdinalPosition()) ? position : null;
+            }
+        };
+        missingToolTip.setText(IqlResult.MISSING_TOOLTIP);
+        missingToolTip.setPopupDelay(500);
+        missingToolTip.setShift(new Point(10, 20));
+        var tip = missingToolTip;
+        grid.addListener(SWT.MouseWheel, event -> tip.hide());
+    }
+
+    private void hideMissingToolTip() {
+        if (tooltipGrid != null && !tooltipGrid.isDisposed()) missingToolTip.hide();
     }
 
     private void publishSelection() {

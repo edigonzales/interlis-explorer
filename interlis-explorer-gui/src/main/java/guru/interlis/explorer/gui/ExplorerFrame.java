@@ -106,7 +106,7 @@ final class ExplorerFrame extends JFrame {
     private final JButton back = new JButton("Back");
     private final ArrayDeque<Visit> history = new ArrayDeque<>();
     private final JButton open = new JButton("Open dataset…");
-    private final JLabel status = new JLabel("Choose the local model files and an XTF 2.3 or 2.4 FULL transfer.");
+    private final JLabel status = new JLabel("Choose an XTF 2.3 or 2.4 FULL transfer.");
     private final JTree tree = new JTree(new DefaultMutableTreeNode());
     private final JCheckBox showAllModels = new JCheckBox("Show all models");
     private final JLabel classTitle = new JLabel(SELECT_OBJECT_TYPE);
@@ -604,23 +604,26 @@ final class ExplorerFrame extends JFrame {
 
     private void chooseDataset() {
         cancelValidation();
-        var modelChooser = new JFileChooser(lastTransferDirectory());
-        modelChooser.setDialogTitle("Select INTERLIS model files and their imports");
-        modelChooser.setMultiSelectionEnabled(true);
-        modelChooser.setAcceptAllFileFilterUsed(false);
-        modelChooser.setFileFilter(new FileNameExtensionFilter("INTERLIS models (*.ili)", "ili"));
-        if (modelChooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        var files = Arrays.stream(modelChooser.getSelectedFiles()).map(File::toPath).toList();
-
-        var transferChooser = new JFileChooser(modelChooser.getCurrentDirectory());
+        var transferChooser = new JFileChooser(lastTransferDirectory());
         transferChooser.setDialogTitle("Select an XTF 2.3 or 2.4 FULL transfer");
         transferChooser.setAcceptAllFileFilterUsed(false);
         transferChooser.setFileFilter(new FileNameExtensionFilter("INTERLIS transfer (*.xtf)", "xtf"));
-        if (transferChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            openDataset(files, transferChooser.getSelectedFile().toPath());
+        var chooseModels = new JCheckBox("Choose specific ILI files");
+        transferChooser.setAccessory(chooseModels);
+        if (transferChooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        var xtf = transferChooser.getSelectedFile().toPath();
+        List<Path> files = List.of();
+        if (chooseModels.isSelected()) {
+            var modelChooser = new JFileChooser(xtf.toAbsolutePath().getParent().toFile());
+            modelChooser.setDialogTitle("Select INTERLIS model files");
+            modelChooser.setMultiSelectionEnabled(true);
+            modelChooser.setAcceptAllFileFilterUsed(false);
+            modelChooser.setFileFilter(new FileNameExtensionFilter("INTERLIS models (*.ili)", "ili"));
+            if (modelChooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+            files = Arrays.stream(modelChooser.getSelectedFiles()).map(File::toPath).toList();
         }
+        openDataset(files, xtf);
     }
 
     private void openDataset(List<Path> files, Path xtf) {

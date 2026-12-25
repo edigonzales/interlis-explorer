@@ -72,6 +72,12 @@ final class IqlResultData implements DBSDataContainer {
                 new QuerySelection(result.session(), identity.row.occurrence(), identity.row.cells(), identity));
     }
 
+    boolean isMissing(Object[] values, int column) {
+        return column >= 0 && column < result.columns().size() && rowIdentity(values)
+                .map(identity -> identity.row.cells().get(column).state() == QueryCursor.State.MISSING)
+                .orElse(false);
+    }
+
     Optional<RowIdentity> rowIdentity(Object[] values) {
         int columnCount = result.columns().size();
         if (values.length <= columnCount || !(values[columnCount] instanceof RowIdentity identity)

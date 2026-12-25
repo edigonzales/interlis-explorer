@@ -1340,6 +1340,10 @@ Bei allgemeinen Funktionen können auch Zwischenpfade zum Weiterführen
 mit `->` erscheinen. Die Beschreibung enthält nach Möglichkeit Wertebereich,
 Einheit, Typ oder Rollenziel mit Kardinalität.
 
+Kurze Einheitennamen werden angeboten, wenn sie im aktuellen Kontext eindeutig
+sind. Bei mehrdeutigen Namen erscheinen die qualifizierten Varianten. Kommentare
+und Textliterale erhalten keine Vorschläge.
+
 Vollständige frühere SELECT-Spalten liefern typisierte Aliasvorschläge.
 Fehlt einer Spalte noch der Typ, etwa bei einem unbekannten Parameter,
 bleiben die Modellattribute verfügbar. Die verbindliche Prüfung erfolgt

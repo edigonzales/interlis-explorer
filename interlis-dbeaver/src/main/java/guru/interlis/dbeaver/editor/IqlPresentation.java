@@ -9,17 +9,22 @@ import org.eclipse.jface.text.Region;
 import org.eclipse.jface.text.TextPresentation;
 import org.eclipse.jface.text.presentation.IPresentationDamager;
 import org.eclipse.jface.text.presentation.IPresentationRepairer;
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.StyleRange;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.RGB;
 
+import java.util.function.BooleanSupplier;
+
 final class IqlPresentation implements IPresentationDamager, IPresentationRepairer {
     private final StyledText widget;
+    private final BooleanSupplier boldKeywords;
     private IDocument document;
 
-    IqlPresentation(StyledText widget) {
+    IqlPresentation(StyledText widget, BooleanSupplier boldKeywords) {
         this.widget = widget;
+        this.boldKeywords = boldKeywords;
     }
 
     @Override public void setDocument(IDocument document) { this.document = document; }
@@ -40,11 +45,15 @@ final class IqlPresentation implements IPresentationDamager, IPresentationRepair
                 new Color(dark ? new RGB(218, 171, 255) : new RGB(107, 38, 138)),
                 new Color(dark ? new RGB(156, 217, 161) : new RGB(29, 111, 46))
         };
+        boolean bold = boldKeywords.getAsBoolean();
         int end = damage.getOffset() + damage.getLength();
         for (var highlight : Iql.highlights(document.get())) {
             int start = Math.max(damage.getOffset(), highlight.start());
             int length = Math.min(end, highlight.end()) - start;
-            if (length > 0) presentation.addStyleRange(new StyleRange(start, length, colors[highlight.kind().ordinal()], null));
+            if (length > 0) {
+                int style = bold && highlight.kind() == Iql.HighlightKind.KEYWORD ? SWT.BOLD : SWT.NORMAL;
+                presentation.addStyleRange(new StyleRange(start, length, colors[highlight.kind().ordinal()], null, style));
+            }
         }
     }
 }

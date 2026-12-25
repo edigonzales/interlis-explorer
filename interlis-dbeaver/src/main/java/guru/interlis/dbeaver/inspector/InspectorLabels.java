@@ -11,6 +11,7 @@ import guru.interlis.transfer.TransferGeometry;
 import guru.interlis.transfer.TransferIdentity.TransferId;
 import guru.interlis.transfer.TransferPlan;
 import guru.interlis.transfer.TransferValue;
+import org.jkiss.dbeaver.model.DBConstants;
 
 final class InspectorLabels {
     private InspectorLabels() {}
@@ -25,7 +26,7 @@ final class InspectorLabels {
     static String value(Entry entry, TransferPlan plan) {
         if (entry.implicitParticipant().isPresent()) return identity(entry.implicitParticipant().orElseThrow());
         return switch (entry.value().orElse(null)) {
-            case null -> "Absent";
+            case null -> DBConstants.NULL_VALUE_LABEL;
             case TransferValue.Undefined ignored -> "Undefined";
             case TransferValue.Malformed ignored -> "Invalid value";
             case TransferValue.Text text -> text.value();
@@ -51,6 +52,10 @@ final class InspectorLabels {
             case TransferGeometry.MultiCoordinate ignored -> "MULTICOORD";
             case TransferGeometry ignored -> entry.type().map(type -> typeName(plan, type)).orElse("Geometry");
         };
+    }
+
+    static boolean isMissing(Entry entry) {
+        return entry.value().isEmpty() && entry.implicitParticipant().isEmpty();
     }
 
     private static String typeName(TransferPlan plan, TypeRef type) {

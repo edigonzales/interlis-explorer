@@ -22,29 +22,34 @@ final class IqlProposal implements ICompletionProposal {
 
     private final Context context;
     private final Supplier<Context> current;
+    private final Runnable onApplied;
     private final CompletionProposal proposal;
     private boolean applied;
 
-    private IqlProposal(Iql.Completion completion, Context context, Supplier<Context> current) {
+    private IqlProposal(Iql.Completion completion, Context context, Supplier<Context> current, Runnable onApplied) {
         this.context = context;
         this.current = current;
+        this.onApplied = onApplied;
         proposal = new CompletionProposal(completion.text(), completion.start(), completion.end() - completion.start(),
                 completion.text().length(), null, completion.text(), null, completion.description());
     }
 
-    static List<IqlProposal> compute(Context context, Supplier<Context> current) {
-        if (context == null || context.session() == null) return List.of();
-        var plan = context.session().activePlan();
-        if (plan == null) return List.of();
-        var proposals = Iql.complete(plan, context.document().get(), context.caret());
+    static List<IqlProposal> compute(Context context, Supplier<Context> current, Runnable onApplied) {
+        if (context == null) return List.of();
+        var plan = context.session() == null ? null : context.session().activePlan();
+        String text = context.document().get();
+        var proposals = plan == null ? Iql.complete(text, context.caret()) : Iql.complete(plan, text, context.caret());
         if (!context.equals(current.get())) return List.of();
-        return proposals.stream().map(completion -> new IqlProposal(completion, context, current)).toList();
+        return proposals.stream().map(completion -> new IqlProposal(completion, context, current, onApplied)).toList();
     }
 
     @Override
     public void apply(IDocument document) {
         applied = document == context.document() && context.equals(current.get());
-        if (applied) proposal.apply(document);
+        if (applied) {
+            proposal.apply(document);
+            onApplied.run();
+        }
     }
 
     @Override public Point getSelection(IDocument document) { return applied ? proposal.getSelection(document) : null; }

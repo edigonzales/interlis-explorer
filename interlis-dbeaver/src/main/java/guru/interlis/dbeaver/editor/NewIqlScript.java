@@ -15,6 +15,7 @@ import org.eclipse.ui.handlers.HandlerUtil;
 import org.eclipse.ui.ide.IDE;
 import org.jkiss.dbeaver.model.DBPDataSourceContainer;
 import org.jkiss.dbeaver.model.navigator.DBNDatabaseNode;
+import org.jkiss.dbeaver.ui.editors.StringEditorInput;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,7 +31,9 @@ public final class NewIqlScript extends AbstractHandler {
     public static final class SelectionTester extends PropertyTester {
         @Override
         public boolean test(Object receiver, String property, Object[] args, Object expectedValue) {
-            return receiver instanceof DBNDatabaseNode node && isInterlis(node.getDataSourceContainer());
+            if (!(receiver instanceof DBNDatabaseNode node) || !isInterlis(node.getDataSourceContainer())) return false;
+            return !"interlisClass".equals(property) || node.getObject() instanceof NavigatorEntry entry
+                    && entry.queryClass() != null && entry.getDataSource().activePlan() != null;
         }
     }
 
@@ -42,6 +45,20 @@ public final class NewIqlScript extends AbstractHandler {
 
         var connection = node.getDataSourceContainer();
         var className = node.getObject() instanceof NavigatorEntry entry ? entry.queryClass() : null;
+        if ("guru.interlis.dbeaver.browseObjects".equals(event.getCommand().getId())) {
+            if (className == null) return null;
+            try {
+                var input = new StringEditorInput(className.last() + ".iql",
+                        "SELECT *\nFROM " + className + "\n", false, "UTF-8");
+                var editor = (IqlEditor) HandlerUtil.getActiveWorkbenchWindowChecked(event).getActivePage()
+                        .openEditor(input, "guru.interlis.dbeaver.iqlEditor");
+                editor.selectConnection(connection);
+                editor.executeQuery();
+            } catch (PartInitException failure) {
+                throw new ExecutionException("Cannot browse " + className, failure);
+            }
+            return null;
+        }
         var dialog = new FileDialog(HandlerUtil.getActiveShell(event), SWT.SAVE);
         dialog.setText("New IQL Script");
         dialog.setFilterExtensions(new String[]{"*.iql"});

@@ -8,11 +8,10 @@ import guru.interlis.model.QualifiedName;
 import guru.interlis.model.SymbolKind;
 import guru.interlis.repository.FetchPolicy;
 import guru.interlis.repository.HostRepositories;
-import guru.interlis.repository.RepositoryBase;
+import guru.interlis.repository.ModelSourceLocations;
 import guru.interlis.repository.RepositoryCacheConfiguration;
 import guru.interlis.repository.RepositoryConfig;
 import guru.interlis.repository.RepositorySource;
-import guru.interlis.repository.SourceLocator;
 import guru.interlis.transfer.ObjectDescriptor;
 import guru.interlis.transfer.RoleSlot;
 import guru.interlis.transfer.TransferEvent;
@@ -31,11 +30,11 @@ import guru.interlis.validation.ValidationReport;
 import guru.interlis.validation.jts.JtsGeometryEngine;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -76,12 +75,19 @@ record ExplorerDataset(ExplorerSession session, ValidationPlanningResult validat
 
     private static ExplorerDataset open(List<Path> models, Path xtf, CancellationToken cancellation, boolean spatial)
             throws IOException, SQLException {
-        var configured = new RepositoryConfig(List.of(modelRepository("https://models.geo.admin.ch/"),
-                modelRepository("https://models.interlis.ch/")), FetchPolicy.defaults());
+        var base = xtf.toAbsolutePath().getParent();
+        var sources = new LinkedHashSet<RepositorySource>();
+        sources.add(ModelSourceLocations.parse(".", base));
+        for (var model : models) {
+            sources.add(ModelSourceLocations.parse(model.toAbsolutePath().getParent().toString(), base));
+        }
+        sources.add(ModelSourceLocations.parse("https://models.geo.admin.ch/", base));
+        sources.add(ModelSourceLocations.parse(ModelSourceLocations.PUBLIC_REPOSITORY, base));
+        var configured = new RepositoryConfig(List.copyOf(sources), FetchPolicy.defaults());
         ExplorerSession session;
-        try (var repositories = HostRepositories.createObserved(Path.of("").toAbsolutePath(),
+        try (var repositories = HostRepositories.createObserved(base,
                 RepositoryCacheConfiguration.defaults(Path.of(System.getProperty("user.home"))), ignored -> {})) {
-            session = ExplorerSession.open(xtf, models, repositories, configured, spatial, cancellation);
+            session = ExplorerSession.openWithModelSources(xtf, models, repositories, configured, spatial, cancellation);
         }
         try {
             cancellation.throwIfCancellationRequested();
@@ -97,11 +103,6 @@ record ExplorerDataset(ExplorerSession session, ValidationPlanningResult validat
             }
             throw failure;
         }
-    }
-
-    private static RepositorySource modelRepository(String url) {
-        var base = URI.create(url);
-        return new RepositorySource(new RepositoryBase(base), new SourceLocator(base.resolve("ilimodels.xml").toString()));
     }
 
     TransferPlan plan() {

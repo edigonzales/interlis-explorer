@@ -33,7 +33,8 @@ das publizierte SDK im Gradle-Aufruf.
 ## Lokale Lieferung öffnen
 
 Das Paket `guru.interlis.explorer.host` bietet denselben
-Importschritt wie Swing ohne Desktop. Dieses Beispiel verwendet das
+Importschritt wie Swing ohne Desktop. Die Modellnamen kommen aus dem
+Transferheader. Dieses Beispiel verwendet das
 XTF-2.3-FULL-Fixture-Paar C: [Reference23.ili](../../testdata/reference/iox/ili23/Reference23.ili)
 und [identity.xtf](../../testdata/reference/iox/ili23/identity.xtf).
 Die Typen stammen aus `guru.interlis.explorer.host`, `guru.interlis.repository`,
@@ -41,27 +42,31 @@ Die Typen stammen aus `guru.interlis.explorer.host`, `guru.interlis.repository`,
 
 ```java
 var fixtures = Path.of("testdata/reference/iox/ili23").toAbsolutePath();
-var localOnly = new RepositoryConfig(List.of(), FetchPolicy.defaults());
+var localOnly = new RepositoryConfig(
+    List.of(ModelSourceLocations.parse(".", fixtures)), FetchPolicy.defaults());
 try (var repositories = HostRepositories.createObserved(fixtures,
          RepositoryCacheConfiguration.defaults(Path.of(System.getProperty("user.home"))), ignored -> {});
-     var session = ExplorerSession.open(fixtures.resolve("identity.xtf"),
-         List.of(fixtures.resolve("Reference23.ili")), repositories, localOnly,
+     var session = ExplorerSession.openWithModelSources(fixtures.resolve("identity.xtf"),
+         List.of(), repositories, localOnly,
          false, CancellationToken.none())) {
     var type = QualifiedName.of("Reference23", "Records", "Item");
     System.out.println(session.store().objects(type, 10).size()); // 2
 }
 ```
 
-Die leere Repositoryliste erlaubt zusammen mit lokalen Modellpfaden ein
-Öffnen ohne Repository-Netzwerkzugriff. `false` schaltet die Installation
+Der einzige Modell-Suchort in diesem Beispiel ist der Ordner der Transferdatei.
+Die Beispieldateien benötigen kein Repository im Netzwerk. `false` schaltet die Installation
 von DuckDB Spatial aus. Der Host erkennt XTF 2.3 und 2.4 im Header,
 kompiliert die Modelle und importiert in `INSPECT`. `session.plan()`
 liefert den unveränderlichen Plan. `session.store()` ist geliehen und
 schreibgeschützt. Schliesse Cursor vor der Sitzung; diese schliesst den
 Store und löscht dessen temporäres Verzeichnis. Die Repository-Dienste
 werden nur beim Öffnen verwendet und separat vom Aufrufer geschlossen.
-Die Überladung mit einer zusätzlichen `List<Path>` nach den expliziten
-ILI-Dateien durchsucht lokale Modellverzeichnisse nicht rekursiv. Fehler
+`openWithModelSources` durchsucht Ordner mit oder ohne Modellindex und
+Repository-URLs in der angegebenen Reihenfolge. Ein lokaler Ordner ohne
+Index wird nicht rekursiv durchsucht. Explizite ILI-Dateien in der zweiten
+Liste sind Compilerwurzeln. Die bisherigen `open`-Überladungen behalten ihre
+separate Verzeichnis- und Repository-Suche. Fehler
 bei der Beschaffung, Kompilierung oder Transferplanung eines Modells werden
 als `ExplorerSession.ModelFailure` (ein `IOException`-Untertyp) gemeldet.
 

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 1024 1024">
+  <title>INTERLIS Database</title>
+  <desc>Desktop application icon based on the classic INTERLIS quarter-circle logo, with a database symbol.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F1F3F5"/>
+    </linearGradient>
+    <clipPath id="original-mark">
+      <rect width="256" height="256"/>
+    </clipPath>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#tile)" stroke="#D9DFE4" stroke-width="4"/>
+  <!-- Original INTERLIS logo geometry and brand colors from interlis-lsp. -->
+  <g transform="translate(266 266) scale(2.28125)" clip-path="url(#original-mark)">
+    <circle cx="256" cy="256" r="256" fill="#0A4A86"/>
+    <circle cx="252.29474" cy="252.29474" r="123.70526" fill="#D32626"/>
+  </g>
+  <!-- Database cylinder symbol. -->
+  <g fill="none" stroke="#0A4A86" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="304" cy="216" rx="96" ry="35"/>
+    <path d="M208 216 V326 C208 345.33 251 361 304 361 S400 345.33 400 326 V216"/>
+    <path d="M208 271 C208 290.33 251 306 304 306 S400 290.33 400 271"/>
+  </g>
+</svg>

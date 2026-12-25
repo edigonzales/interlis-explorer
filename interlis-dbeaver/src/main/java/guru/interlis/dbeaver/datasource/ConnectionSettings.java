@@ -1,35 +1,44 @@
 package guru.interlis.dbeaver.datasource;
 
 import guru.interlis.repository.FetchPolicy;
-import guru.interlis.repository.RepositoryBase;
+import guru.interlis.repository.ModelSourceLocations;
 import guru.interlis.repository.RepositoryConfig;
 import guru.interlis.repository.RepositorySource;
-import guru.interlis.repository.SourceLocator;
 import org.jkiss.dbeaver.model.connection.DBPConnectionConfiguration;
 
-import java.net.URI;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
 /** The persisted values belong to DBeaver's connection configuration. */
-record ConnectionSettings(String delivery, String models, String directories, String repositories) {
+record ConnectionSettings(String delivery, String models, String modelSources) {
     private static final String MODELS = "interlis.modelFiles";
     private static final String DIRECTORIES = "interlis.modelDirectories";
     private static final String REPOSITORIES = "interlis.repositories";
+    private static final String MODEL_SOURCES = "interlis.modelSources";
+    private static final String PUBLIC_REPOSITORY = "interlis.publicRepository";
 
     static ConnectionSettings read(DBPConnectionConfiguration configuration) {
+        var locations = configuration.getProviderProperty(MODEL_SOURCES);
+        if (locations == null) {
+            var migrated = new ArrayList<>(lines(value(configuration.getProviderProperty(DIRECTORIES))));
+            lines(value(configuration.getProviderProperty(REPOSITORIES))).forEach(
+                    location -> migrated.add(location.endsWith("/") ? location : location + "/"));
+            locations = String.join("\n", migrated);
+        }
         return new ConnectionSettings(value(configuration.getDatabaseName()),
-                value(configuration.getProviderProperty(MODELS)),
-                value(configuration.getProviderProperty(DIRECTORIES)),
-                value(configuration.getProviderProperty(REPOSITORIES)));
+                value(configuration.getProviderProperty(MODELS)), locations);
     }
 
     void save(DBPConnectionConfiguration configuration) {
         configuration.setDatabaseName(delivery.strip());
         configuration.setProviderProperty(MODELS, models.strip());
-        configuration.setProviderProperty(DIRECTORIES, directories.strip());
-        configuration.setProviderProperty(REPOSITORIES, repositories.strip());
+        configuration.setProviderProperty(MODEL_SOURCES, modelSources.strip());
+        configuration.removeProviderProperty(PUBLIC_REPOSITORY);
+        configuration.removeProviderProperty(DIRECTORIES);
+        configuration.removeProviderProperty(REPOSITORIES);
     }
 
     Path deliveryPath() {
@@ -45,23 +54,16 @@ record ConnectionSettings(String delivery, String models, String directories, St
         return paths(models, base);
     }
 
-    List<Path> searchDirectories(Path base) {
-        return paths(directories, base);
-    }
-
-    RepositoryConfig repositoryConfig() {
-        var sources = lines(repositories).stream().map(ConnectionSettings::repository).toList();
-        return new RepositoryConfig(sources, FetchPolicy.defaults());
-    }
-
-    private static RepositorySource repository(String value) {
-        URI base = URI.create(value.endsWith("/") ? value : value + "/");
-        if (!(("https".equalsIgnoreCase(base.getScheme()) || "http".equalsIgnoreCase(base.getScheme()))
-                && base.getHost() != null || "file".equalsIgnoreCase(base.getScheme()) && !base.isOpaque())
-                || base.getRawUserInfo() != null || base.getRawQuery() != null || base.getRawFragment() != null) {
-            throw new IllegalArgumentException("Enter a repository base URL (https:, http: or file:).");
+    RepositoryConfig repositoryConfig(Path base) {
+        var sources = new LinkedHashSet<RepositorySource>();
+        sources.add(ModelSourceLocations.parse(".", base));
+        for (var location : lines(modelSources)) {
+            sources.add(ModelSourceLocations.parse(location, base));
         }
-        return new RepositorySource(new RepositoryBase(base), new SourceLocator(base.resolve("ilimodels.xml").toString()));
+        var publicSource = ModelSourceLocations.parse(ModelSourceLocations.PUBLIC_REPOSITORY, base);
+        sources.remove(publicSource);
+        sources.add(publicSource);
+        return new RepositoryConfig(List.copyOf(sources), FetchPolicy.defaults());
     }
 
     private static List<Path> paths(String text, Path base) {

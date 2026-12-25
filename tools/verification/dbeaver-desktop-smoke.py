@@ -37,7 +37,7 @@ def prepare_workspace(workspace):
                     "url": str(FIXTURE),
                     "configurationType": "MANUAL",
                     "provider-properties": {
-                        "interlis.modelFiles": str(FIXTURE.with_name("RelationsDemo.ili")),
+                        "interlis.modelSources": ".",
                     },
                 },
             },
