@@ -1,3 +1,14 @@
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.time.Duration
+import java.util.Comparator
+import java.util.HexFormat
+import java.util.zip.ZipInputStream
 import java.util.jar.JarFile
 import java.util.jar.Manifest
 import javax.inject.Inject
@@ -40,18 +51,17 @@ dependencies {
     pluginTestRuntime libs.junit.platform.launcher
 }
 
-def targetHome = providers.provider {
-    def path = providers.gradleProperty('dbeaverHome').orNull
-    if (!path) {
-        throw new GradleException('Set -PdbeaverHome to the DBeaver CE 26.2.4 directory containing plugins/.')
-    }
-    def home = rootProject.file(path)
-    if (!new File(home, 'plugins').directory) {
-        throw new GradleException("Invalid DBeaver target: ${new File(home, 'plugins')} is not a directory.")
-    }
-    home
-}
-
+def dbeaverVersion = '26.2.4'
+def dbeaverBaseUrl = "https://github.com/dbeaver/dbeaver/releases/download/${dbeaverVersion}"
+// SHA-256 digests of the official GitHub release assets for DBeaver CE 26.2.4.
+def dbeaverChecksums = [
+        'linux-aarch64': 'e64f2b4265097c0501db9141234b62f979cb14eda993df3c592b70cc166f01c6',
+        'linux-x86_64': 'a0dce46bb01cd2447c2d51388a39d3cda7ac58930fc558ebf3945aca5b859360',
+        'macos-aarch64': 'a1a10b2655d149f42a96874c7e769cec170fc92632d04dc793baa39825c0e8d3',
+        'macos-x86_64': 'f2480563fee951e57c492067f13ce674aa4ca246b0ceb07087836b545825eb6b',
+        'windows-aarch64': '15ac78b8533c4f83237c67cf458ac9966024c2c7e6a0f0aa281f62b4c8d62d75',
+        'windows-x86_64': 'e667f516d64f29b87e3571203fc3eb02f0a419b9ff66865043bf9954ebc230c6'
+]
 def targetBundle = { File home, String id ->
     def matches = new File(home, 'plugins').listFiles().findAll {
         it.name.startsWith("${id}_") && it.name.endsWith('.jar')
@@ -61,45 +71,384 @@ def targetBundle = { File home, String id ->
     }
     matches.first()
 }
+def detectPlatform = { ->
+    def osName = System.getProperty('os.name')
+    def rawArch = System.getProperty('os.arch')
+    def arch = (rawArch == 'amd64' || rawArch == 'x86_64') ? 'x86_64' :
+            ((rawArch == 'aarch64' || rawArch == 'arm64') ? 'aarch64' : rawArch)
+    if (osName.startsWith('Mac') && arch in ['aarch64', 'x86_64']) {
+        return [id: "macos-${arch}", extension: 'dmg', mac: true, linux: false, windows: false]
+    }
+    if (osName.startsWith('Linux') && arch in ['aarch64', 'x86_64']) {
+        return [id: "linux-${arch}", extension: 'tar.gz', mac: false, linux: true, windows: false]
+    }
+    if (osName.startsWith('Windows') && arch in ['aarch64', 'x86_64']) {
+        return [id: "windows-${arch}", extension: 'zip', mac: false, linux: false, windows: true]
+    }
+    return null
+}
+def platform = detectPlatform()
+def unsupportedPlatform = "${System.getProperty('os.name')} ${System.getProperty('os.arch')}"
+def archiveFileName = platform == null ? null : "dbeaver-ce-${dbeaverVersion}-${platform.id}.${platform.extension}"
+def downloadUrl = archiveFileName == null ? null : "${dbeaverBaseUrl}/${archiveFileName}"
+def provisionDir = rootProject.layout.buildDirectory.dir(
+        "dbeaver-target/${dbeaverVersion}/${platform == null ? 'unsupported' : platform.id}")
+def archiveFile = rootProject.layout.buildDirectory.file(
+        "dbeaver-target/downloads/${archiveFileName == null ? 'unsupported' : archiveFileName}")
+def provisionedTargetHome = provisionDir.map { directory ->
+    new File(directory.asFile, platform != null && platform.mac ? 'DBeaver.app/Contents/Eclipse' : 'dbeaver')
+}
+def configuredTargetPath = providers.gradleProperty('dbeaverHome')
+        .orElse(providers.environmentVariable('DBEAVER_HOME'))
+        .map { it.trim() }
+        .filter { !it.isEmpty() }
+def usesConfiguredTarget = configuredTargetPath.isPresent()
 
-def target = targetHome.map { home ->
+def sha256 = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    file.withInputStream { input ->
+        new java.security.DigestInputStream(input, digest).transferTo(OutputStream.nullOutputStream())
+    }
+    HexFormat.of().formatHex(digest.digest())
+}
+def httpClient = { ->
+    HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(30))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build()
+}
+def downloadToFile = { URI uri, File target, Duration timeout ->
+    def request = HttpRequest.newBuilder(uri)
+            .timeout(timeout)
+            .header('User-Agent', 'interlis-explorer-gradle')
+            .GET()
+            .build()
+    def response = httpClient().send(request, HttpResponse.BodyHandlers.ofFile(target.toPath()))
+    if (response.statusCode() != 200) {
+        Files.deleteIfExists(target.toPath())
+        throw new GradleException("Downloading ${uri} failed with HTTP ${response.statusCode()}.")
+    }
+}
+def deleteTree = { File file ->
+    if (!file.exists()) return
+    def path = file.toPath()
+    if (!Files.isDirectory(path)) {
+        Files.deleteIfExists(path)
+        return
+    }
+    def paths = Files.walk(path)
+    try {
+        paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+    } finally {
+        paths.close()
+    }
+}
+def copyTree = { File source, File destination ->
+    def sourcePath = source.toPath()
+    def destinationPath = destination.toPath()
+    def paths = Files.walk(sourcePath)
+    try {
+        paths.forEach { path ->
+            def target = destinationPath.resolve(sourcePath.relativize(path).toString())
+            if (Files.isDirectory(path)) {
+                Files.createDirectories(target)
+            } else {
+                if (target.parent != null) Files.createDirectories(target.parent)
+                Files.copy(path, target, StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    } finally {
+        paths.close()
+    }
+}
+def extractZip = { File archive, File destination ->
+    def root = destination.toPath().toAbsolutePath().normalize()
+    Files.createDirectories(root)
+    new ZipInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(archive))).withCloseable { input ->
+        def entry
+        while ((entry = input.nextEntry) != null) {
+            def target = root.resolve(entry.name).normalize()
+            if (!target.startsWith(root)) {
+                throw new GradleException("Archive entry escapes extraction directory: ${entry.name}")
+            }
+            if (entry.isDirectory()) {
+                Files.createDirectories(target)
+            } else {
+                if (target.parent != null) Files.createDirectories(target.parent)
+                Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+}
+def runTool = { List<String> command ->
+    def process = new ProcessBuilder(command.collect { it.toString() }).redirectErrorStream(true).start()
+    def output = new StringBuilder()
+    process.inputStream.withReader('UTF-8') { reader ->
+        reader.eachLine { line -> output.append(line).append('\n') }
+    }
+    [code: process.waitFor(), output: output.toString()]
+}
+def runChecked = { List<String> command, String action ->
+    def result = runTool(command)
+    if (result.code != 0) {
+        throw new GradleException("${action} failed (exit ${result.code}): ${command.join(' ')}\n${result.output.trim()}")
+    }
+}
+def runToolToFile = { List<String> command, File logFile ->
+    logFile.parentFile.mkdirs()
+    def process = new ProcessBuilder(command.collect { it.toString() })
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.to(logFile))
+            .start()
+    process.waitFor()
+}
+def hasDbeaverCore = { File home ->
+    def plugins = new File(home, 'plugins')
+    if (!plugins.isDirectory()) return false
+    return plugins.listFiles()?.any { File file ->
+        file.isFile() && file.name.startsWith('org.jkiss.dbeaver.core_') && file.name.endsWith('.jar')
+    } ?: false
+}
+def findEclipseHome = { File root ->
+    if (!root.isDirectory()) return null
+    def queue = new ArrayDeque<Map>()
+    queue.add([dir: root, depth: 0])
+    while (!queue.isEmpty()) {
+        def current = queue.poll()
+        File directory = current.dir
+        if (new File(directory, 'configuration').isDirectory() && hasDbeaverCore(directory)) {
+            return directory
+        }
+        if (current.depth < 4) {
+            directory.listFiles()?.each { File child ->
+                if (child.isDirectory() && !(child.name in ['plugins', 'features', 'configuration', 'jre'])) {
+                    queue.add([dir: child, depth: current.depth + 1])
+                }
+            }
+        }
+    }
+    return null
+}
+def verifyDbeaverTarget = { File home ->
+    if (!new File(home, 'plugins').isDirectory()) {
+        throw new GradleException("Invalid DBeaver target: ${new File(home, 'plugins')} is not a directory.")
+    }
     def core = targetBundle(home, 'org.jkiss.dbeaver.core')
     new JarFile(core).withCloseable {
         def version = it.manifest.mainAttributes.getValue('Bundle-Version')
-        if (version != '26.2.4' && !version?.startsWith('26.2.4.')) {
-            throw new GradleException("DBeaver CE 26.2.4 required at ${home}; ${core.name} declares ${version}.")
+        if (version != dbeaverVersion && !version?.startsWith("${dbeaverVersion}.")) {
+            throw new GradleException("DBeaver CE ${dbeaverVersion} required at ${home}; ${core.name} declares ${version}.")
         }
     }
     home
 }
-
-def swtClasses = target.map { home ->
-    def swt = targetBundle(home, 'org.eclipse.swt')
-    def classEntry = 'org/eclipse/swt/widgets/Composite.class'
-    if (new JarFile(swt).withCloseable { it.getJarEntry(classEntry) != null }) return swt
-    def fragments = new File(home, 'plugins').listFiles().findAll {
-        it.name.startsWith('org.eclipse.swt.') && it.name.endsWith('.jar') &&
-                new JarFile(it).withCloseable { jar ->
-                    jar.manifest?.mainAttributes?.getValue('Fragment-Host')?.split(';')?.first() == 'org.eclipse.swt' &&
-                            jar.getJarEntry(classEntry) != null
-                }
+def copyApplication = { File source, File destination ->
+    if (!source.exists()) {
+        throw new GradleException("Missing DBeaver target application: ${source}")
     }
-    if (fragments.size() != 1) {
-        throw new GradleException("DBeaver target ${home} needs one SWT platform fragment; found ${fragments*.name}.")
+    destination.parentFile.mkdirs()
+    if (platform != null && platform.mac) {
+        // Keep the signed bundle's symbolic links, executable bits and directory layout.
+        runChecked(['/usr/bin/ditto', source.absolutePath, destination.absolutePath],
+                "Copying ${source} to ${destination}")
+    } else if (platform != null && platform.windows) {
+        copyTree(source, destination)
+    } else {
+        runChecked(['cp', '-a', source.absolutePath, destination.absolutePath],
+                "Copying ${source} to ${destination}")
     }
-    fragments.first()
 }
 
-def targetCompile = files(swtClasses, target.map { home ->
-    ['com.google.gson', 'org.eclipse.core.commands', 'org.eclipse.core.expressions', 'org.eclipse.core.filesystem',
-     'org.eclipse.core.jobs', 'org.eclipse.core.resources', 'org.eclipse.core.runtime',
-     'org.eclipse.equinox.common', 'org.eclipse.equinox.registry', 'org.eclipse.jface', 'org.eclipse.jface.text',
-     'org.eclipse.text', 'org.eclipse.ui.editors', 'org.eclipse.ui.ide', 'org.eclipse.ui.workbench',
-     'org.eclipse.ui.workbench.texteditor', 'org.jkiss.dbeaver.model', 'org.jkiss.dbeaver.ui',
-     'org.jkiss.dbeaver.ui.editors.data', 'org.jkiss.utils']
-            .collect { targetBundle(home, it) }
-})
-def framework = target.map { targetBundle(it, 'org.eclipse.osgi') }
+def downloadDbeaverTarget = tasks.register('downloadDbeaverTarget') {
+    group = 'verification'
+    description = 'Downloads the pinned DBeaver CE 26.2.4 distribution and verifies its SHA-256 checksum.'
+    onlyIf { !usesConfiguredTarget }
+    inputs.property('url', downloadUrl ?: '')
+    inputs.property('checksum', platform == null ? '' : dbeaverChecksums[platform.id])
+    outputs.file(archiveFile)
+    doLast {
+        if (platform == null) {
+            throw new GradleException("Unsupported platform for automatic DBeaver CE ${dbeaverVersion} provisioning: " +
+                    "${unsupportedPlatform}. Set -PdbeaverHome or DBEAVER_HOME.")
+        }
+        def file = archiveFile.get().asFile
+        def expected = dbeaverChecksums[platform.id]
+        if (expected == null || !(expected ==~ /[0-9a-f]{64}/)) {
+            throw new GradleException("Missing pinned SHA-256 checksum for DBeaver CE ${dbeaverVersion} (${platform.id}).")
+        }
+        if (file.isFile() && sha256(file) == expected) {
+            logger.info("Using cached DBeaver archive ${file}")
+            return
+        }
+        file.parentFile.mkdirs()
+        def temporary = new File(file.parentFile, "${file.name}.part")
+        Files.deleteIfExists(temporary.toPath())
+        try {
+            logger.lifecycle("Downloading DBeaver CE ${dbeaverVersion} (${platform.id}) from ${downloadUrl}")
+            downloadToFile(URI.create(downloadUrl), temporary, Duration.ofMinutes(10))
+            def actual = sha256(temporary)
+            if (actual != expected) {
+                throw new GradleException("SHA-256 checksum mismatch for ${downloadUrl}: expected ${expected}, got ${actual}.")
+            }
+            try {
+                Files.move(temporary.toPath(), file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (Throwable failure) {
+            Files.deleteIfExists(temporary.toPath())
+            throw failure
+        }
+    }
+}
+
+def prepareDbeaverTarget = tasks.register('prepareDbeaverTarget') {
+    group = 'verification'
+    description = 'Provisions the pinned DBeaver CE 26.2.4 target platform for plugin tasks.'
+    dependsOn downloadDbeaverTarget
+    onlyIf { !usesConfiguredTarget }
+    inputs.file(archiveFile)
+    inputs.property('platform', platform == null ? unsupportedPlatform : platform.id)
+    inputs.property('version', dbeaverVersion)
+    outputs.dir(provisionDir)
+    doLast {
+        if (platform == null) {
+            throw new GradleException("Unsupported platform for automatic DBeaver CE ${dbeaverVersion} provisioning: " +
+                    "${unsupportedPlatform}. Set -PdbeaverHome or DBEAVER_HOME.")
+        }
+        def archive = archiveFile.get().asFile
+        def destination = provisionDir.get().asFile
+        try {
+            deleteTree(destination)
+            destination.mkdirs()
+            if (platform.mac) {
+                def mount = new File(temporaryDir, 'dmg')
+                deleteTree(mount)
+                mount.mkdirs()
+                def attached = false
+                try {
+                    runChecked(['/usr/bin/hdiutil', 'attach', '-nobrowse', '-readonly',
+                                '-mountpoint', mount.absolutePath, archive.absolutePath],
+                            'Mounting DBeaver disk image')
+                    attached = true
+                    def sourceApp = new File(mount, 'DBeaver.app')
+                    if (!sourceApp.isDirectory()) {
+                        throw new GradleException("DBeaver disk image ${archive} does not contain DBeaver.app.")
+                    }
+                    runChecked(['/usr/bin/ditto', sourceApp.absolutePath,
+                                new File(destination, 'DBeaver.app').absolutePath],
+                            'Copying DBeaver.app')
+                } finally {
+                    if (attached) {
+                        def detached = runTool(['/usr/bin/hdiutil', 'detach', mount.absolutePath])
+                        if (detached.code != 0) {
+                            def forced = runTool(['/usr/bin/hdiutil', 'detach', '-force', mount.absolutePath])
+                            if (forced.code != 0) {
+                                logger.warn("Could not detach ${mount}: ${forced.output.trim()}")
+                            }
+                        }
+                    }
+                    deleteTree(mount)
+                }
+            } else {
+                def raw = new File(destination, 'raw')
+                raw.mkdirs()
+                if (platform.linux) {
+                    runChecked(['tar', '-xzf', archive.absolutePath, '-C', raw.absolutePath],
+                            'Extracting DBeaver archive')
+                } else {
+                    extractZip(archive, raw)
+                }
+                def extractedHome = findEclipseHome(raw)
+                if (extractedHome == null) {
+                    throw new GradleException("Extracted DBeaver CE ${dbeaverVersion} archive under ${raw} " +
+                            "does not contain the DBeaver core bundle.")
+                }
+                Files.move(extractedHome.toPath(), new File(destination, 'dbeaver').toPath())
+                deleteTree(raw)
+            }
+            verifyDbeaverTarget(platform.mac
+                    ? new File(destination, 'DBeaver.app/Contents/Eclipse')
+                    : new File(destination, 'dbeaver'))
+        } catch (Throwable failure) {
+            deleteTree(destination)
+            throw failure
+        }
+    }
+}
+
+def target = providers.provider {
+    if (usesConfiguredTarget) {
+        return verifyDbeaverTarget(rootProject.file(configuredTargetPath.get()))
+    }
+    if (platform == null) {
+        throw new GradleException("Unsupported platform for automatic DBeaver CE ${dbeaverVersion} provisioning: " +
+                "${unsupportedPlatform}. Set -PdbeaverHome or DBEAVER_HOME.")
+    }
+    return provisionedTargetHome.get()
+}
+def targetPlugins = target.map { new File(it, 'plugins') }
+def targetConfiguration = target.map { new File(it, 'configuration') }
+def targetApplication = providers.provider {
+    def home = target.get()
+    if (platform != null && platform.mac) {
+        if (usesConfiguredTarget) {
+            File application = home
+            while (application != null && !application.name.endsWith('.app')) {
+                application = application.parentFile
+            }
+            if (application == null) {
+                throw new GradleException("Cannot locate DBeaver.app for target ${home}.")
+            }
+            return application
+        }
+        def application = new File(provisionDir.get().asFile, 'DBeaver.app')
+        if (!application.isDirectory()) {
+            throw new GradleException("Missing provisioned DBeaver.app under ${provisionDir.get().asFile}.")
+        }
+        return application
+    }
+    return home
+}
+
+def compileBundleIds = ['com.google.gson', 'org.eclipse.core.commands', 'org.eclipse.core.expressions',
+                        'org.eclipse.core.filesystem', 'org.eclipse.core.jobs', 'org.eclipse.core.resources',
+                        'org.eclipse.core.runtime', 'org.eclipse.equinox.common', 'org.eclipse.equinox.registry',
+                        'org.eclipse.jface', 'org.eclipse.jface.text', 'org.eclipse.text', 'org.eclipse.ui.editors',
+                        'org.eclipse.ui.ide', 'org.eclipse.ui.workbench', 'org.eclipse.ui.workbench.texteditor',
+                        'org.jkiss.dbeaver.model', 'org.jkiss.dbeaver.ui',
+                        'org.jkiss.dbeaver.ui.editors.base', 'org.jkiss.dbeaver.ui.editors.data',
+                        'org.jkiss.dbeaver.ui.editors.sql', 'org.jkiss.utils']
+def targetCompileFiles = { File home ->
+    verifyDbeaverTarget(home)
+    targetBundle(home, 'org.eclipse.osgi')
+    def swt = targetBundle(home, 'org.eclipse.swt')
+    def classEntry = 'org/eclipse/swt/widgets/Composite.class'
+    def swtFiles = [swt]
+    if (!new JarFile(swt).withCloseable { it.getJarEntry(classEntry) != null }) {
+        def fragments = new File(home, 'plugins').listFiles().findAll {
+            it.name.startsWith('org.eclipse.swt.') && it.name.endsWith('.jar') &&
+                    new JarFile(it).withCloseable { jar ->
+                        jar.manifest?.mainAttributes?.getValue('Fragment-Host')?.split(';')?.first() == 'org.eclipse.swt' &&
+                                jar.getJarEntry(classEntry) != null
+                    }
+        }
+        if (fragments.size() != 1) {
+            throw new GradleException("DBeaver target ${home} needs one SWT platform fragment; found ${fragments*.name}.")
+        }
+        swtFiles.add(fragments.first())
+    }
+    return swtFiles + compileBundleIds.collect { targetBundle(home, it) }
+}
+def targetCompile = fileTree(targetPlugins) {
+    include 'org.eclipse.swt_*.jar'
+    include 'org.eclipse.swt.*.jar'
+    compileBundleIds.each { include "${it}_*.jar" }
+}
+def framework = fileTree(targetPlugins) {
+    include 'org.eclipse.osgi_*.jar'
+}
 def javaVersion = JavaLanguageVersion.of(25)
 interface Toolchains {
     @Inject JavaToolchainService getJavaToolchains()
@@ -116,9 +465,15 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 def compilePlugin = tasks.register('compilePlugin', JavaCompile) {
+    dependsOn prepareDbeaverTarget
     source = fileTree('src/main/java') { include '**/*.java' }
-    classpath = configurations.pluginRuntime + targetCompile + files(framework)
+    classpath = configurations.pluginRuntime + targetCompile + framework
     destinationDirectory = layout.buildDirectory.dir('classes/plugin')
+    doFirst {
+        targetCompileFiles(target.get()).each { file ->
+            if (!file.isFile()) throw new GradleException("Missing DBeaver compile bundle: ${file}")
+        }
+    }
 }
 
 def bundleManifest = layout.projectDirectory.file('META-INF/MANIFEST.MF')
@@ -143,30 +498,38 @@ def bundleJar = tasks.register('bundleJar', Jar) {
 }
 
 def compilePluginTest = tasks.register('compilePluginTest', JavaCompile) {
+    dependsOn prepareDbeaverTarget
     source = fileTree('src/test/java') { include '**/*.java' }
-    classpath = configurations.pluginTestCompile + files(framework)
+    classpath = configurations.pluginTestCompile + framework
     destinationDirectory = layout.buildDirectory.dir('classes/pluginTest')
+    doFirst {
+        verifyDbeaverTarget(target.get())
+        targetBundle(target.get(), 'org.eclipse.osgi')
+    }
 }
 
 tasks.register('pluginTest', Test) {
     group = 'verification'
     description = 'Tests the packaged plugin in the DBeaver target Equinox framework.'
+    dependsOn prepareDbeaverTarget
     javaLauncher = jdk
     testClassesDirs = files(compilePluginTest)
-    classpath = testClassesDirs + configurations.pluginTestRuntime + files(framework)
+    classpath = testClassesDirs + configurations.pluginTestRuntime + framework
     def artifact = bundleJar.flatMap { it.archiveFile }
     def fixtures = rootProject.layout.projectDirectory.dir('testdata/reference/iox')
     inputs.file(artifact).withPathSensitivity(PathSensitivity.NONE)
     inputs.dir(fixtures).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(target.map { new File(it, 'plugins') }).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(target.map { new File(it, 'configuration/org.eclipse.equinox.simpleconfigurator/bundles.info') })
+    inputs.dir(targetPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(targetConfiguration.map { new File(it, 'org.eclipse.equinox.simpleconfigurator/bundles.info') })
     useJUnitPlatform()
     binaryResultsDirectory = layout.buildDirectory.dir('test-results/pluginTest/binary')
     reports.junitXml.outputLocation = layout.buildDirectory.dir('test-results/pluginTest')
     reports.html.outputLocation = layout.buildDirectory.dir('reports/tests/pluginTest')
     jvmArgs '--enable-native-access=ALL-UNNAMED'
     doFirst {
-        systemProperty 'dbeaver.home', target.get().absolutePath
+        def home = verifyDbeaverTarget(target.get())
+        targetBundle(home, 'org.eclipse.osgi')
+        systemProperty 'dbeaver.home', home.absolutePath
         systemProperty 'plugin.jar', artifact.get().asFile.absolutePath
         systemProperty 'fixtures.dir', fixtures.asFile.absolutePath
         systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
@@ -179,36 +542,149 @@ def publisherSource = tasks.register('stagePublisherSource', Sync) {
     into layout.buildDirectory.dir('publisher/source')
 }
 
-tasks.register('p2Repository', Exec) {
+def repositoryDir = layout.buildDirectory.dir('repository')
+def p2Repository = tasks.register('p2Repository', Exec) {
     group = 'distribution'
     description = 'Publishes a local Eclipse p2 repository using the DBeaver target.'
-    dependsOn publisherSource
-    def repository = layout.buildDirectory.dir('repository')
-    def launcher = target.map { targetBundle(it, 'org.eclipse.equinox.launcher') }
-    def config = target.map { new File(it, 'configuration') }
+    dependsOn publisherSource, prepareDbeaverTarget
     def configFiles = ['config.ini', 'org.eclipse.equinox.simpleconfigurator/bundles.info']
     inputs.dir(publisherSource.map { it.destinationDir }).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(launcher)
-    inputs.dir(target.map { new File(it, 'plugins') }).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(config.map { dir -> configFiles.collect { new File(dir, it) } })
+    inputs.files(fileTree(targetPlugins) { include 'org.eclipse.equinox.launcher_*.jar' })
+    inputs.dir(targetPlugins).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(targetConfiguration.map { dir -> configFiles.collect { new File(dir, it) } })
     inputs.property('javaRuntime', jdk.map { it.metadata.javaRuntimeVersion })
-    outputs.dir(repository)
+    outputs.dir(repositoryDir)
     doFirst {
-        def home = target.get()
+        def home = verifyDbeaverTarget(target.get())
         targetBundle(home, 'org.eclipse.equinox.p2.publisher.eclipse')
+        def launcher = targetBundle(home, 'org.eclipse.equinox.launcher')
+        def config = targetConfiguration.get()
         def configCopy = new File(temporaryDir, 'configuration')
-        project.delete(configCopy, repository.get().asFile)
+        project.delete(configCopy, repositoryDir.get().asFile)
         project.copy {
-            from config.get()
+            from config
             include configFiles
             into configCopy
         }
-        def site = repository.get().asFile.toURI()
-        commandLine jdk.get().executablePath.asFile, "-Duser.home=${temporaryDir}", '-jar', launcher.get(),
+        def site = repositoryDir.get().asFile.toURI()
+        commandLine jdk.get().executablePath.asFile, "-Duser.home=${temporaryDir}", '-jar', launcher,
                 '-install', home, '-configuration', configCopy, '-data', '@none', '-nosplash', '-consoleLog',
                 '-application', 'org.eclipse.equinox.p2.publisher.FeaturesAndBundlesPublisher',
                 '-metadataRepository', site, '-metadataRepositoryName', 'INTERLIS Object Explorer - metadata',
                 '-artifactRepository', site, '-artifactRepositoryName', 'INTERLIS Object Explorer - artifacts',
                 '-source', publisherSource.get().destinationDir, '-publishArtifacts', '-compress'
+    }
+}
+
+def testInstanceRoot = rootProject.layout.buildDirectory.dir('dbeaver-test')
+
+def installTestInstance = tasks.register('installTestInstance') {
+    group = 'verification'
+    description = 'Installs the plugin feature into a fresh isolated DBeaver CE test instance under build/dbeaver-test/.'
+    dependsOn p2Repository, prepareDbeaverTarget
+    doLast {
+        if (platform == null) {
+            throw new GradleException("Unsupported platform for a DBeaver test instance: ${unsupportedPlatform}.")
+        }
+        def root = testInstanceRoot.get().asFile
+        def application = new File(root, platform.mac ? 'DBeaver.app' : 'dbeaver')
+        def home = new File(root, 'home')
+        def workspace = new File(root, 'workspace')
+        def temporary = new File(root, 'tmp')
+        root.mkdirs()
+        home.mkdirs()
+        workspace.mkdirs()
+        deleteTree(temporary)
+        temporary.mkdirs()
+        if (application.exists()) {
+            deleteTree(application)
+            if (application.exists()) {
+                throw new GradleException("Cannot replace the previous DBeaver test instance at ${application}. " +
+                        'Close the running test instance and try again.')
+            }
+        }
+        copyApplication(targetApplication.get(), application)
+        def eclipse = platform.mac ? new File(application, 'Contents/Eclipse') : application
+        verifyDbeaverTarget(eclipse)
+        def launcher = targetBundle(eclipse, 'org.eclipse.equinox.launcher')
+        def logFile = new File(root, 'install.log')
+        def command = [
+                jdk.get().executablePath.asFile.absolutePath,
+                "-Duser.home=${home.absolutePath}",
+                "-Djava.io.tmpdir=${temporary.absolutePath}",
+                '-jar', launcher.absolutePath,
+                '-install', eclipse.absolutePath,
+                '-configuration', new File(eclipse, 'configuration').absolutePath,
+                '-data', '@none',
+                '-nosplash',
+                '-consoleLog',
+                '-application', 'org.eclipse.equinox.p2.director',
+                '-repository', repositoryDir.get().asFile.toURI().toString(),
+                '-installIU', 'guru.interlis.dbeaver.feature.feature.group'
+        ]
+        logger.lifecycle("Installing INTERLIS Object Explorer into isolated DBeaver CE test instance ${application}")
+        def exitCode = runToolToFile(command, logFile)
+        if (exitCode != 0) {
+            def details = logFile.isFile() ? logFile.getText('UTF-8').trim() : ''
+            if (details.length() > 4000) details = details.substring(details.length() - 4000)
+            throw new GradleException("Installing the plugin into ${application} failed (exit ${exitCode}). " +
+                    "Log: ${logFile}" + (details.isEmpty() ? '' : "\n${details}"))
+        }
+        def bundlesInfo = new File(eclipse, 'configuration/org.eclipse.equinox.simpleconfigurator/bundles.info')
+        def entry = "guru.interlis.dbeaver,${bundleVersion},"
+        if (!bundlesInfo.isFile() || !bundlesInfo.getText('UTF-8').contains(entry)) {
+            throw new GradleException("The installed DBeaver test instance does not contain ${entry} in ${bundlesInfo}.")
+        }
+        logger.lifecycle("Installed guru.interlis.dbeaver ${bundleVersion} into ${application}")
+        logger.lifecycle("Workspace: ${workspace}")
+    }
+}
+
+tasks.register('runTestInstance') {
+    group = 'verification'
+    description = 'Installs the current plugin into a fresh isolated DBeaver CE test instance and starts it.'
+    dependsOn installTestInstance
+    doLast {
+        if (platform == null) {
+            throw new GradleException("Unsupported platform for a DBeaver test instance: ${unsupportedPlatform}.")
+        }
+        def root = testInstanceRoot.get().asFile
+        def application = new File(root, platform.mac ? 'DBeaver.app' : 'dbeaver')
+        def eclipse = platform.mac ? new File(application, 'Contents/Eclipse') : application
+        def home = new File(root, 'home')
+        def workspace = new File(root, 'workspace')
+        def temporary = new File(root, 'tmp')
+        if (!application.isDirectory()) {
+            throw new GradleException("Missing DBeaver test instance at ${application}. Run :interlis-dbeaver:installTestInstance.")
+        }
+        home.mkdirs()
+        workspace.mkdirs()
+        temporary.mkdirs()
+        def arguments = [
+                '-configuration', new File(eclipse, 'configuration').absolutePath,
+                '-data', workspace.absolutePath,
+                '-user', home.absolutePath,
+                '--launcher.appendVmargs',
+                '-vmargs',
+                "-Duser.home=${home.absolutePath}",
+                "-Djava.io.tmpdir=${temporary.absolutePath}"
+        ]
+        if (platform.mac) {
+            runChecked(['/usr/bin/open', '-n', '-a', application.absolutePath, '--args', *arguments],
+                    'Starting the DBeaver test instance')
+        } else {
+            def executable = new File(application, platform.windows ? 'dbeaver.exe' : 'dbeaver')
+            if (!executable.isFile()) {
+                throw new GradleException("Missing DBeaver launcher ${executable}.")
+            }
+            def logFile = new File(root, 'desktop.log')
+            def process = new ProcessBuilder(([executable.absolutePath] + arguments).collect { it.toString() })
+                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile))
+                    .start()
+            logger.lifecycle("Started DBeaver test instance (PID ${process.pid()}). Log: ${logFile}")
+        }
+        logger.lifecycle("DBeaver test instance: ${application}")
+        logger.lifecycle("Workspace: ${workspace}")
     }
 }
