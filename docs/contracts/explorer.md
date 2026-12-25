@@ -131,7 +131,7 @@ Import bei Darstellungsfehlern oder ungültigen Ordnungspositionen.
 `INSPECT` bewahrt diese Werte samt Fehlerdaten auf. Der gemeinsame Host verwendet
 INSPECT. Syntax-, Protokoll- und Ressourcenfehler des Readers bleiben
 in beiden Modi wirksam. Die fachliche Prüfung erfolgt separat gemäss
-[Transfer- und Validierungsvertrag](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/contracts/transfer-and-validation.md).
+[Transfervertrag](https://github.com/edigonzales/interlis-java/blob/main/docs/contracts/transfer-and-validation.md) und [Validierungsvertrag](https://github.com/edigonzales/interlis-validator/blob/main/docs/contracts/transfer-and-validation.md).
 
 ## Persistenz und Kompatibilität
 

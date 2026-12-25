@@ -17,7 +17,7 @@ Die Sitzung besitzt den Store, der Aufrufer schliesst zuerst seine Cursor.
 
 Das SDK kennt weder Swing noch DBeaver. Die grafischen Anwendungen verwenden
 dieselbe [Objektinspektion](contracts/explorer.md#objektinspektion). Swing
-prüft ein ausgewähltes Objekt im ursprünglichen Basket. DBeaver bezieht
+prüft ein ausgewähltes Objekt im ursprünglichen Basket. Nur Swing benötigt dafür die Module `interlis-validation` und `interlis-validation-jts` aus [interlis-validator](https://github.com/edigonzales/interlis-validator). DBeaver bezieht
 Gson und Eclipse von der Zielplattform und lädt DuckDB aus dem Bundle.
 
 ## Migration

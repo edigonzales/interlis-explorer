@@ -10,6 +10,7 @@ allprojects {
 }
 
 ext.buildRevision = providers.exec {
+    workingDir rootProject.projectDir
     commandLine 'git', 'rev-parse', '--verify', 'HEAD'
     ignoreExitValue = true
 }.standardOutput.asText.map { it.trim() ?: 'unknown' }

@@ -216,7 +216,7 @@ zum gespeicherten Wert passen; bei einem Link ist dies die Position des
 Links oder seines Trägers. Der [Explorer-Vertrag](../contracts/explorer.md#objektinspektion)
 beschreibt die Pfade und die Auswahl eingebetteter Links.
 
-Für die optionale [Validierung](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/usage/sdk.md#validator) kommt der lokale
+Für die optionale [Validierung](https://github.com/edigonzales/interlis-validator/blob/main/docs/usage/sdk.md#validator) kommt der lokale
 `validationPlan` aus demselben Transferplan. Der Host kann Basket und
 Ereignis vor dem Schliessen erfassen und anschliessend unabhängig prüfen.
 

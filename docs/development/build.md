@@ -22,8 +22,10 @@ beschreibt den automatischen Download, das lokale Target und die isolierte Testi
 
 | Option | Bedeutung |
 |---|---|
-| `--include-build ../interlis-java` | Verwendet den lokalen Gradle-Build für passende INTERLIS-Koordinaten. Ohne diese Option werden die Snapshots bezogen. Nach der Umbenennung den Pfad anpassen. |
-| `-PinterlisVersion=0.2.0-SNAPSHOT` | Überschreibt die INTERLIS-Version aus `gradle.properties` für SDK und Validator. |
+| `--include-build ../interlis-java` | Ersetzt die Compiler- und Transferbibliotheken durch den lokalen Checkout. |
+| `-PinterlisVersion=0.2.0-SNAPSHOT` | Wählt den Compiler-Snapshot für alle drei Teilprojekte. |
+| `--include-build ../interlis-validator` | Bezieht das Validierungs-SDK und die JTS-Engine für Swing aus dem lokalen Checkout. |
+| `-PvalidatorVersion=0.2.0-SNAPSHOT` | Wählt den Validator-Snapshot unabhängig vom Compiler. |
 | `--refresh-dependencies` | Prüft die verfügbaren Maven-Snapshots erneut, etwa nach einer SDK-Publikation. |
 | `-PdbeaverHome=/pfad` | Vorhandenes CE-26.2.4-Target mit `plugins/` und `configuration/`. Vorrang vor `DBEAVER_HOME`. Fehlen beide, lädt Gradle das passende Archiv und prüft dessen SHA-256. |
 | `-Pp2Qualifier=b0000000002_001` | Optionaler OSGi-Versionszusatz aus Buchstaben, Ziffern, Bindestrich oder Unterstrich. Ohne Zusatz gilt die Basisversion im Manifest. |
@@ -36,6 +38,8 @@ Die [CI](ci.md) veröffentlicht dann keine neuen Pakete.
 
 ```sh
 ./gradlew --include-build ../interlis-java :interlis-explorer:test --tests '*ExplorerSessionTest'
+./gradlew --include-build ../interlis-validator :interlis-explorer-gui:test
+./gradlew --include-build ../interlis-java --include-build ../interlis-validator :interlis-explorer-gui:distZip
 ```
 
 Das SDK und die GUI verwenden JPMS. Das DBeaver-Bundle läuft in OSGi mit
