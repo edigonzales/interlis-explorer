@@ -1,0 +1,24 @@
+INTERLIS Object Explorer
+
+The INTERLIS compiler SDK and the Explorer are distributed under the MIT
+license. The grammar, Unicode data, DatasetIdx16 and ANTLR runtime have
+separate notices in this directory. The data model is also documented in
+META-INF/DatasetIdx16 of interlis-repository.
+
+DuckDB JDBC 2.0.1.0
+https://github.com/duckdb/duckdb-java
+https://github.com/duckdb/duckdb/blob/main/LICENSE (DuckDB-MIT.txt)
+
+Swing distribution
+  Gson 2.14.0, Error Prone Annotations 2.48.0 and FlatLaf 3.7
+  are provided under Apache-2.0.txt.
+  RSyntaxTextArea 4.0.1 and AutoComplete 4.0.0
+  https://github.com/bobbylight/AutoComplete/blob/master/LICENSE.md
+  See RSyntaxTextArea.txt and AutoComplete.txt.
+  JTS Core 1.20.0 is provided under EPL-2.0.txt. Sources:
+  https://repo.maven.apache.org/maven2/org/locationtech/jts/jts-core/1.20.0/jts-core-1.20.0-sources.jar
+
+DBeaver plugin
+  DBeaver CE, Eclipse and Gson are supplied by the host.
+  The reference icon dbeaver-database.svg in the source tree is from
+  DBeaver CE (Apache-2.0.txt) and is not bundled.

@@ -41,3 +41,7 @@ tasks.withType(PublishToMavenRepository).configureEach {
         }
     }
 }
+
+tasks.named('jar') {
+    into('META-INF') { from rootProject.file('LICENSE') }
+}

@@ -30,3 +30,8 @@ tasks.named('test') {
     inputs.dir(rootProject.file('testdata/reference/iox/ili24')).withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgs '--enable-native-access=duckdb.jdbc'
 }
+
+distributions.main.contents {
+    from rootProject.file('LICENSE')
+    into('licenses') { from rootProject.file('packaging/licenses') }
+}
