@@ -9,7 +9,7 @@ die [Sprachreferenz](../usage/iql.md) die Abfragesemantik.
 ## Modulgrenzen
 
 `interlis-explorer` verwendet Modell, Transferkern, XTF-Codecs, DuckDB JDBC
-und Gson. `interlis-explorer-host` bündelt Modellquellen, Repository-Zugriff,
+und Gson. Das Paket `guru.interlis.explorer.host` im selben Modul bündelt Modellquellen, Repository-Zugriff,
 Compiler-Gate, Transferplanung und Import. `ExplorerSession` besitzt den
 temporären Store und sein Verzeichnis; die Sitzung stellt den unveränderlichen
 Plan und einen geliehenen schreibgeschützten Store bereit. Gleichzeitige
@@ -111,7 +111,7 @@ Import bei Darstellungsfehlern oder ungültigen Ordnungspositionen.
 `INSPECT` bewahrt diese Werte samt Fehlerdaten auf. Der gemeinsame Host verwendet
 INSPECT. Syntax-, Protokoll- und Ressourcenfehler des Readers bleiben
 in beiden Modi wirksam. Die fachliche Prüfung erfolgt separat gemäss
-[Transfer- und Validierungsvertrag](transfer-and-validation.md).
+[Transfer- und Validierungsvertrag](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/contracts/transfer-and-validation.md).
 
 ## Persistenz und Kompatibilität
 

@@ -7,62 +7,74 @@ Modellreihenfolge. Die Zahl neben einer Klasse zählt ihre direkt gespeicherten
 Objekte. Der **INTERLIS Object Inspector** zeigt die Daten der ausgewählten
 IQL-Ergebniszeile.
 
+## Installation über eine Update-Site
+
+Öffne unter Java 25 in DBeaver CE 26.2.4 **Help → Install New Software → Add**.
+Wähle **Archive** für das entpackte CI-Artefakt mit dem darin enthaltenen
+`interlis-dbeaver-*.zip` oder **Local** für den Ordner `interlis-dbeaver/build/repository`.
+Für Online-Updates verwende nach der ersten Pages-Veröffentlichung
+`https://edigonzales.github.io/interlis-explorer/` als Adresse.
+Blende bei leerer Liste die Gruppierung nach Kategorien aus.
+Wähle **INTERLIS Object Explorer**, prüfe die angezeigte Quelle und starte
+DBeaver nach der Installation neu. Unter **Help → Check for Updates**
+kannst du später eine neuere Version von derselben Site beziehen.
+
 ## Bauen
 
-Verwende ein Java-25-JDK (`JAVA_HOME`) und [DBeaver CE 26.2.4](https://dbeaver.io/files/26.2.4/)
-für deine Plattform. Auch DBeaver muss mit Java 25 laufen. Die macOS-ARM64-Ausgabe
-bringt Temurin 25.0.5 mit. Der Gradle-Wrapper verwendet den Equinox-p2-Publisher
-aus CE 26.2.4 (`org.eclipse.equinox.p2.publisher.eclipse`); eine separate
-Eclipse-Installation ist nicht nötig.
+Verwende ein Java-25-JDK (`JAVA_HOME`). Für die Plugin-Aufgaben bezieht der
+Gradle-Wrapper DBeaver CE 26.2.4 für die erkannte Plattform einmalig vom
+GitHub-Release, prüft die im Build hinterlegte SHA-256-Summe und entpackt das
+Target unter `build/dbeaver-target/26.2.4/`. Alternativ kann eine vorhandene
+CE-26.2.4-Installation mit `-PdbeaverHome=/absolute/path/to/dbeaver` oder
+`DBEAVER_HOME` als Target dienen. `dbeaverHome` ist das Verzeichnis mit
+`plugins/` und `configuration/`, auf macOS z. B.
+`/Applications/DBeaver.app/Contents/Eclipse`. Andere Versionen werden
+abgelehnt. Eclipse ist weder für den Build noch für Tests nötig.
 
 ```sh
-./gradlew -PdbeaverHome=/absolute/path/to/dbeaver \
-  :interlis-dbeaver:pluginTest :interlis-dbeaver:p2Repository
+./gradlew :interlis-dbeaver:pluginTest :interlis-dbeaver:p2Repository
 ```
 
-`dbeaverHome` ist das Verzeichnis mit `plugins/` und `configuration/`, auf
-macOS z. B. `/Applications/DBeaver.app/Contents/Eclipse`. Der Build liest die
-Target-Plattform. Die Ausgabe für die Installation ist
-`interlis-dbeaver/build/repository/`. `pluginTest` prüft Konfiguration,
-Import, Navigator-Metadaten, IQL-Vorschläge, Sitzungswechsel und typisierte
-IQL-Ergebnisse mit dem gepackten Bundle und dem Equinox-Framework der
-Target-Plattform. Er prüft auch die Zuordnung von Wertpfaden zur
-Inspektionshierarchie, Referenzen und Rollen, den Verlauf sowie das
-Verwerfen verspäteter und erfolgloser Ladevorgänge.
+Die Ausgabe für die Installation ist `interlis-dbeaver/build/repository/`.
+`pluginTest` prüft Konfiguration, Import, Navigator-Metadaten, IQL-Vorschläge,
+Sitzungswechsel und typisierte IQL-Ergebnisse mit dem gepackten Bundle und dem
+Equinox-Framework der Target-Plattform. Er prüft auch die Zuordnung von
+Wertpfaden zur Inspektionshierarchie, Referenzen und Rollen, den Verlauf sowie
+das Verwerfen verspäteter und erfolgloser Ladevorgänge.
 
 ## Isoliert installieren und starten
 
-Entpacke eine frische Kopie von CE 26.2.4 unter `build/dbeaver-test/`.
-Verwende die Konfiguration dieser Kopie und einen eigenen Workspace. Auf
-macOS beispielsweise, aus dem Repo-Root:
+Die Plugin-Aufgaben installieren und starten das Feature in einer isolierten
+Testinstanz unter `build/dbeaver-test/`:
 
 ```sh
-testdir="$PWD/build/dbeaver-test"
-app="$testdir/DBeaver.app"
-mkdir -p "$testdir/home" "$testdir/workspace"
-open -n -a "$app" --args \
-  -configuration "$app/Contents/Eclipse/configuration" \
-  -data "$testdir/workspace" -user "$testdir/home" \
-  --launcher.appendVmargs -vmargs "-Duser.home=$testdir/home"
+./gradlew :interlis-dbeaver:installTestInstance
+./gradlew :interlis-dbeaver:runTestInstance
 ```
 
-Auf anderen Plattformen verwende den Launcher der entpackten Kopie mit
-demselben `-data`- und `-user`-Prinzip und deren `configuration/`.
-Falls die Kopie keine Java-25-Laufzeit mitbringt, gib vor `-vmargs`
-zusätzlich `-vm /absoluter/pfad/zum/jdk-25/bin/java` an.
+`installTestInstance` baut das p2-Repository, kopiert das Target als frische
+App-Kopie (`build/dbeaver-test/DBeaver.app` auf macOS, `build/dbeaver-test/dbeaver`
+auf anderen Plattformen), installiert das Feature mit dem Equinox-p2-Director
+und prüft den Eintrag in `bundles.info`. `runTestInstance` installiert den
+aktuellen Stand auf dieselbe Weise und startet die Testinstanz danach mit
+eigener Konfiguration, eigenem Workspace (`build/dbeaver-test/workspace`),
+Home (`build/dbeaver-test/home`) und Temp-Verzeichnis (`build/dbeaver-test/tmp`).
+Die persönliche DBeaver-Installation bleibt unberührt.
 
-1. **Help → Install New Software → Add → Local** öffnen und
-   `interlis-dbeaver/build/repository/` wählen. **INTERLIS Object Explorer**
-   auswählen, die Installation abschliessen und DBeaver neu starten.
-2. Unter **About DBeaver → Installation Details → Plug-ins** die Bundle-ID
-   `guru.interlis.dbeaver` und Version `0.1.0` kontrollieren. Unter
-   **Installation Details → Configuration** `java.version` (25) sowie
-   `osgi.install.area` und `osgi.instance.area` (Testkopie) prüfen.
+Workspace und Home bleiben bei erneuten Läufen erhalten, damit Verbindungen
+bestehen bleiben. Die App-Kopie wird dagegen jedes Mal frisch ersetzt, weil die
+p2-Installation ein bereits installiertes Bundle `0.1.0` nicht allein aufgrund
+geänderter JAR-Inhalte aktualisiert. Schliesse die Testinstanz vor einem
+erneuten Lauf; zum vollständigen Zurücksetzen lösche `build/dbeaver-test/`.
+Die Installationsausgabe steht in `build/dbeaver-test/install.log`, DBeaver
+schreibt seine Logs in den Workspace.
 
-Für die Wiederholung nach Codeänderungen zuerst neu bauen und dann aus einer
-frischen Testkopie mit eigenem Workspace installieren. Die Bootstrap-Version
-bleibt `0.1.0`; die p2-Installation aktualisiert ein vorhandenes Bundle nicht
-allein aufgrund geänderter JAR-Inhalte.
+Alternativ lässt sich `interlis-dbeaver/build/repository/` in einer eigenen
+Testkopie über **Help → Install New Software → Add → Local** installieren.
+Kontrolliere unter **About DBeaver → Installation Details → Plug-ins** die
+Bundle-ID `guru.interlis.dbeaver` und die gebaute Version (lokal standardmässig `0.1.0`). Unter
+**Installation Details → Configuration** müssen `java.version` (25) sowie
+`osgi.install.area` und `osgi.instance.area` auf die Testkopie zeigen.
 
 ### Automatischer Desktop-Test auf macOS
 

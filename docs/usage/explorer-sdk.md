@@ -7,9 +7,32 @@ heisst der Explorer `guru.interlis.explorer`. Für DuckDB JDBC ist die JVM-Optio
 mit `./gradlew :interlis-explorer:jar` lokal bauen. Die Anwendung stellt
 die Laufzeitabhängigkeiten bereit.
 
+## Maven-Snapshot mit Gradle einbinden
+
+Nach der ersten [Veröffentlichung](../development/ci.md) erhältst du das
+SDK über folgende Gradle-Konfiguration.
+
+```groovy
+repositories {
+    maven {
+        url = uri('https://jars.sogeo.services/snapshots/')
+        content { includeGroup 'guru.interlis' }
+    }
+    mavenCentral()
+}
+dependencies {
+    implementation 'guru.interlis:interlis-explorer:0.1.0-SNAPSHOT'
+}
+```
+
+Für eine modulare Anwendung genügt `requires guru.interlis.explorer;`
+für den Store und die Sitzung. Das bisherige Host-Paket ist im SDK enthalten.
+Bei einem lokalen Checkout ersetzt `--include-build ../interlis-explorer`
+das publizierte SDK im Gradle-Aufruf.
+
 ## Lokale Lieferung öffnen
 
-`interlis-explorer-host` (`guru.interlis.explorer.host`) bietet denselben
+Das Paket `guru.interlis.explorer.host` bietet denselben
 Importschritt wie Swing ohne Desktop. Dieses Beispiel verwendet das
 XTF-2.3-FULL-Fixture-Paar C: [Reference23.ili](../../testdata/reference/iox/ili23/Reference23.ili)
 und [identity.xtf](../../testdata/reference/iox/ili23/identity.xtf).
@@ -46,7 +69,7 @@ als `ExplorerSession.ModelFailure` (ein `IOException`-Untertyp) gemeldet.
 
 Für einen selbst verwalteten Store genügen `interlis-explorer`,
 `interlis-transfer`, `interlis-model` und `interlis-xtf`.
-Aus einem [kompilierten Schema](sdk.md#compiler) erhältst du den Plan mit
+Aus einem [kompilierten Schema](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/usage/sdk.md#compiler) erhältst du den Plan mit
 `TransferPlanner.plan(schema, TransferPlanner.Names.DECLARED)`. Verwende bei
 `TransferPlanningResult.Ready` dessen `plan()`. Behandle bei
 `Unsupported` die gemeldeten Features vor dem Öffnen. Ein vorhandener
@@ -188,7 +211,7 @@ zum gespeicherten Wert passen; bei einem Link ist dies die Position des
 Links oder seines Trägers. Der [Explorer-Vertrag](../contracts/explorer.md#objektinspektion)
 beschreibt die Pfade und die Auswahl eingebetteter Links.
 
-Für die optionale [Validierung](sdk.md#validator) kommt der lokale
+Für die optionale [Validierung](https://github.com/edigonzales/interlis-java/blob/02e97268609e8bd60805c099f2a22d6bd12e1de2/docs/usage/sdk.md#validator) kommt der lokale
 `validationPlan` aus demselben Transferplan. Der Host kann Basket und
 Ereignis vor dem Schliessen erfassen und anschliessend unabhängig prüfen.
 
