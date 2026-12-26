@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Baumkataster">
+  <i:headersection>
+    <i:models><i:model>Baumkataster</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Baum i:tid="o1"><Standort>Aarequai 1</Standort><Baumart>Linde</Baumart><Pflanzjahr>1954</Pflanzjahr></Baum>
+      <Baum i:tid="o2"><Standort>Aarequai 2</Standort><Baumart>Buche</Baumart><Pflanzjahr>1971</Pflanzjahr></Baum>
+      <Baum i:tid="o3"><Standort>Aarequai 3</Standort><Baumart>Ahorn</Baumart><Pflanzjahr>1988</Pflanzjahr></Baum>
+      <Baum i:tid="o4"><Standort>Aarequai 4</Standort><Baumart>Linde</Baumart><Pflanzjahr>2005</Pflanzjahr></Baum>
+      <Baum i:tid="o5"><Standort>Aarequai 5</Standort><Baumart>Eiche</Baumart><Pflanzjahr>2022</Pflanzjahr></Baum>
+      <Baum i:tid="o6"><Standort>Stadtpark 1</Standort><Baumart>Linde</Baumart><Pflanzjahr>1957</Pflanzjahr></Baum>
+      <Baum i:tid="o7"><Standort>Stadtpark 2</Standort><Baumart>Buche</Baumart><Pflanzjahr>1974</Pflanzjahr></Baum>
+      <Baum i:tid="o8"><Standort>Stadtpark 3</Standort><Baumart>Ahorn</Baumart><Pflanzjahr>1991</Pflanzjahr></Baum>
+      <Baum i:tid="o9"><Standort>Stadtpark 4</Standort><Baumart>Linde</Baumart><Pflanzjahr>2008</Pflanzjahr></Baum>
+      <Baum i:tid="o10"><Standort>Stadtpark 5</Standort><Baumart>Eiche</Baumart><Pflanzjahr>1955</Pflanzjahr></Baum>
+      <Baum i:tid="o11"><Standort>Schulhof 1</Standort><Baumart>Linde</Baumart><Pflanzjahr>1960</Pflanzjahr></Baum>
+      <Baum i:tid="o12"><Standort>Schulhof 2</Standort><Baumart>Buche</Baumart><Pflanzjahr>1977</Pflanzjahr></Baum>
+      <Baum i:tid="o13"><Standort>Schulhof 3</Standort><Baumart>Ahorn</Baumart><Pflanzjahr>1994</Pflanzjahr></Baum>
+      <Baum i:tid="o14"><Standort>Schulhof 4</Standort><Baumart>Linde</Baumart><Pflanzjahr>2011</Pflanzjahr></Baum>
+      <Baum i:tid="o15"><Standort>Schulhof 5</Standort><Baumart>Eiche</Baumart><Pflanzjahr>1958</Pflanzjahr></Baum>
+      <Baum i:tid="o16"><Standort>Marktplatz 1</Standort><Baumart>Linde</Baumart><Pflanzjahr>1963</Pflanzjahr></Baum>
+      <Baum i:tid="o17"><Standort>Marktplatz 2</Standort><Baumart>Buche</Baumart><Pflanzjahr>1980</Pflanzjahr></Baum>
+      <Baum i:tid="o18"><Standort>Marktplatz 3</Standort><Baumart>Ahorn</Baumart><Pflanzjahr>1997</Pflanzjahr></Baum>
+      <Baum i:tid="o19"><Standort>Marktplatz 4</Standort><Baumart>Linde</Baumart><Pflanzjahr>2014</Pflanzjahr></Baum>
+      <Baum i:tid="o20"><Standort>Marktplatz 5</Standort><Baumart>Eiche</Baumart><Pflanzjahr>1961</Pflanzjahr></Baum>
+      <Baum i:tid="o21"><Standort>Bahnhofplatz 1</Standort><Baumart>Linde</Baumart><Pflanzjahr>1966</Pflanzjahr></Baum>
+      <Baum i:tid="o22"><Standort>Bahnhofplatz 2</Standort><Baumart>Buche</Baumart><Pflanzjahr>1983</Pflanzjahr></Baum>
+      <Baum i:tid="o23"><Standort>Bahnhofplatz 3</Standort><Baumart>Ahorn</Baumart><Pflanzjahr>2000</Pflanzjahr></Baum>
+      <Baum i:tid="o24"><Standort>Bahnhofplatz 4</Standort><Baumart>Linde</Baumart><Pflanzjahr>2017</Pflanzjahr></Baum>
+      <Baum i:tid="o25"><Standort>Bahnhofplatz 5</Standort><Baumart>Eiche</Baumart><Pflanzjahr>1964</Pflanzjahr></Baum>
+    </Daten>
+  </i:datasection>
+</i:transfer>

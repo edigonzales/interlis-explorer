@@ -1,0 +1,17 @@
+INTERLIS 2.4;
+MODEL Schulen AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Schulen";
+  TOPIC Daten =
+    CLASS Gemeinde =
+      Ortsname : TEXT;
+    END Gemeinde;
+    CLASS Schule =
+      Schulname : TEXT;
+      Kinder : 1..2000;
+    END Schule;
+    ASSOCIATION Zugehoerigkeit =
+      gemeindeRef -- {0..1} Gemeinde;
+      schulorte -- {0..*} Schule;
+    END Zugehoerigkeit;
+  END Daten;
+END Schulen.

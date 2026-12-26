@@ -354,7 +354,11 @@ public final class ExplorerQueries {
 
         /** Suggests full token replacements, using half-open UTF-16 offsets into text. */
         public List<Suggestion> complete(String text, int caret) {
-            return SqlCompletion.complete(this, text, caret);
+            var relations = sources.stream().map(table -> new guru.interlis.explorer.projection.SqlCatalog.Table(
+                    table.catalog(), table.schema(), table.name(), table.columns())).toList();
+            return new guru.interlis.explorer.projection.SqlCatalog(relations, functions).complete(text, caret)
+                    .stream().map(item -> new Suggestion(item.text(), item.description(), item.start(), item.end()))
+                    .toList();
         }
     }
 

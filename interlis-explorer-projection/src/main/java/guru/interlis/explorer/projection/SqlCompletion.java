@@ -1,8 +1,8 @@
-package guru.interlis.explorer;
+package guru.interlis.explorer.projection;
 
-import guru.interlis.explorer.ExplorerQueries.SqlCatalog;
-import guru.interlis.explorer.ExplorerQueries.SqlCatalog.Table;
-import guru.interlis.explorer.ExplorerQueries.Suggestion;
+import guru.interlis.explorer.projection.SqlCatalog;
+import guru.interlis.explorer.projection.SqlCatalog.Table;
+import guru.interlis.explorer.projection.SqlCatalog.Suggestion;
 
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -1,0 +1,24 @@
+plugins {
+    id 'java'
+}
+
+apply from: rootProject.file('gradle/java-conventions.gradle')
+
+// Only the explicit catalog build needs the repository SDK and live mirror access.
+sourceSets {
+    generator
+}
+dependencies {
+    generatorImplementation "guru.interlis:interlis-model:$interlisVersion"
+    generatorImplementation "guru.interlis:interlis-repository:$interlisVersion"
+    generatorImplementation 'com.google.code.gson:gson:2.14.0'
+}
+
+tasks.register('generateCatalog', JavaExec) {
+    group = 'application'
+    description = 'Read the five Solothurn mirror indexes and write build/catalog.json.'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'guru.interlis.catalog.BrowserCatalog'
+    args layout.buildDirectory.file('catalog.json').get().asFile.absolutePath
+}

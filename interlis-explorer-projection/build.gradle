@@ -1,0 +1,11 @@
+plugins {
+    id 'maven-publish'
+}
+
+dependencies {
+    api "guru.interlis:interlis-model:$interlisVersion"
+    api "guru.interlis:interlis-transfer:$interlisVersion"
+    implementation 'com.google.code.gson:gson:2.14.0'
+}
+
+apply from: rootProject.file('gradle/explorer-publication.gradle')

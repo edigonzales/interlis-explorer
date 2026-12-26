@@ -1,5 +1,7 @@
 package guru.interlis.explorer;
 
+import guru.interlis.explorer.projection.internal.StoreCodec;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import guru.interlis.execution.CancellationToken;

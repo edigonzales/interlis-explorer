@@ -7,11 +7,7 @@ final class IqlNumbers {
     private IqlNumbers() {}
 
     static String plain(BigDecimal value) {
-        var normalized = value.stripTrailingZeros();
-        if (Math.abs((long) normalized.scale()) + normalized.precision() > 65_536) {
-            throw new ArithmeticException("Numeric expansion exceeds the IQL limit");
-        }
-        return normalized.toPlainString();
+        return guru.interlis.explorer.projection.internal.ValueProjection.plain(value);
     }
 
     // Start from DuckDB's shortest round-trip spelling. Casting DOUBLE straight to

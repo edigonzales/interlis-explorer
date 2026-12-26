@@ -1,5 +1,12 @@
 package guru.interlis.explorer;
 
+import guru.interlis.explorer.projection.internal.GeometryProjection;
+
+import guru.interlis.explorer.projection.Projection;
+import guru.interlis.explorer.projection.Projection.*;
+import guru.interlis.explorer.projection.ProjectionSchema;
+import guru.interlis.explorer.projection.internal.StoreCodec;
+
 import guru.interlis.compiler.CompilationOutcome;
 import guru.interlis.compiler.CompilationRequest;
 import guru.interlis.compiler.CompilerEngines;
@@ -66,6 +73,63 @@ class DuckDbStoreTest {
     private static final SourceId SOURCE = new SourceId("fixture:/Reference24.xtf");
 
     @TempDir Path temp;
+
+    @Test
+    void portableRowsMatchThePhysicalStoreAndCompletionCatalog() throws Exception {
+        var plan = compile();
+        var file = temp.resolve("portable.duckdb");
+        var xml = fixture("structures-and-link.xtf");
+        var rows = new ArrayList<Row>();
+        try (var input = Files.newInputStream(xml);
+             var reader = new Xtf24Reader(plan, input)) {
+            var projection = new Projection(reader, RUN, rows::add);
+            assertTrue(projection.advance());
+            assertEquals(1, rows.size());
+            assertInstanceOf(TransferRow.class, rows.getFirst());
+            while (projection.advance()) RUN.throwIfCancellationRequested();
+        }
+        assertEquals(List.of("Parent", "yes", "second", "first", "5", "linked"), rows.stream()
+                .filter(Scalar.class::isInstance).map(Scalar.class::cast)
+                .map(s -> s.text() == null ? s.plain() : s.text()).toList());
+        try (var store = DuckDbStore.open(file, plan);
+             var input = Files.newInputStream(xml);
+             var reader = new Xtf24Reader(plan, input)) {
+            store.importTransfer(reader, RUN);
+        }
+        try (var db = DriverManager.getConnection("jdbc:duckdb:" + file);
+             var sql = db.createStatement()) {
+            for (var table : ProjectionSchema.catalog(List.of()).sources()) {
+                var type = switch (table.name()) {
+                    case "transfer" -> TransferRow.class;
+                    case "basket" -> BasketRow.class;
+                    case "object" -> ObjectRow.class;
+                    case "scalar" -> Scalar.class;
+                    case "reference" -> ReferenceRow.class;
+                    default -> throw new AssertionError(table.name());
+                };
+                var columns = type.getRecordComponents();
+                try (var result = sql.executeQuery("SELECT * FROM " + table.name() + " ORDER BY rowid")) {
+                    assertEquals(columns.length, result.getMetaData().getColumnCount());
+                    assertEquals(columns.length, table.columns().size());
+                    for (var row : rows.stream().filter(type::isInstance).toList()) {
+                        assertTrue(result.next(), table.name());
+                        for (int i = 0; i < columns.length; i++) {
+                            var name = result.getMetaData().getColumnName(i + 1);
+                            assertEquals(table.columns().get(i), name);
+                            var expected = columns[i].getAccessor().invoke(row);
+                            if (name.equals("target_position")) {
+                                assertNull(expected);
+                                assertEquals(1, result.getLong(i + 1));
+                            } else {
+                                assertEquals(java.util.Objects.toString(expected, null), result.getString(i + 1), name);
+                            }
+                        }
+                    }
+                    assertFalse(result.next(), table.name());
+                }
+            }
+        }
+    }
 
     @Test
     void resolvesOnlyUniqueKeysInTheRequestedNamespaceAndBasket() throws Exception {

@@ -63,7 +63,7 @@ jobs:
             echo "::error::Refusing to republish an outdated run"
             exit 1
           fi
-          ./gradlew :interlis-explorer:publishMavenJavaPublicationToSogeoRepository
+          ./gradlew :interlis-explorer-projection:publishMavenJavaPublicationToSogeoRepository :interlis-explorer:publishMavenJavaPublicationToSogeoRepository
 
   pages:
     needs: check

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TRANSFER xmlns="http://www.interlis.ch/INTERLIS2.3">
+  <HEADERSECTION VERSION="2.3" SENDER="Explorer AP7">
+    <MODELS>
+      <MODEL NAME="Siegfriedkarten_V1_1" VERSION="2022-07-28" URI="https://models.geo.admin.ch/Swisstopo/"/>
+    </MODELS>
+  </HEADERSECTION>
+  <DATASECTION>
+    <Siegfriedkarten_V1_1.Siegfriedkarten BID="b1">
+      <Siegfriedkarten_V1_1.Siegfriedkarten.Siegfriedkarte TID="s1">
+        <Massstab>Siegfriedkarte_25000</Massstab>
+      </Siegfriedkarten_V1_1.Siegfriedkarten.Siegfriedkarte>
+    </Siegfriedkarten_V1_1.Siegfriedkarten>
+  </DATASECTION>
+</TRANSFER>

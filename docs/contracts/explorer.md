@@ -578,3 +578,190 @@ n-ären Beziehung bestimmt keine eindeutige Kombination der übrigen Rollen.
 Die IQL-Erweiterung benötigt weder eine Änderung der öffentlichen
 Java-Signaturen noch der Compiler-Vertragsversion oder der
 Speicherprojektionen (Version 4).
+
+## Browserkatalog v1
+
+Der Generator schreibt ein UTF-8-JSON-Dokument mit `formatVersion: 1`.
+Das Feld `repositories` enthält die [Solothurner Mirrors](https://geo.so.ch/models/mirror/)
+in der Reihenfolge interlis.ch, kgk, geoadmin, vsa und sia405. Pro Quelle
+stehen `base`, `indexSha256` und `models` in der Reihenfolge des Indexes bereit.
+Der Generator ersetzt die Ausgabedatei erst nach erfolgreicher Verarbeitung
+aller fünf Indizes. Die Folge der Indexdigests kennzeichnet den Stand.
+
+Ein Eintrag enthält `name`, `schema` (ili2_3 oder ili2_4), `version`, `url`,
+`md5`, `browseOnly`, optional `precursorVersion` sowie zwei Entscheidungen
+von `RepositoryIndex.select`. Bei fehlender Version gilt `selected`. Bei
+exakter Version verhindert `ambiguous` die Wahl zwischen konkurrierenden
+Kandidaten. Modellversionen bleiben unveränderte Zeichenketten.
+Eine Anfrage verwendet den ersten passenden Index. Der Webhost übergibt
+die Sprachversion ausdrücklich für die gesamte Sitzung. Gemischte
+Sprachstände innerhalb einer Sitzung sind nicht Gegenstand dieses Prototyps.
+
+`resolveModels` eröffnet eine neue Sitzung, lädt die Wurzeln und reicht
+fehlende Imports anhand von `missingModels` revisionsgebunden nach.
+Die Eingabe ist ein vertrauenswürdiger, während des Laufs unveränderter
+Katalog. Nur die ausgewählten ILI-Dateien werden vom Mirror angefordert.
+Anfragen enthalten keine XTF-Daten. Der Betreiber kann die Dateinamen sehen.
+Die Grenze je Datei beträgt 16 MiB. Der MD5-Wert dient dem Abgleich mit
+dem Index. Er belegt keine Authentizität. Redirects sind gesperrt.
+
+Fehlende Modelle, Versionskonflikte, Mehrdeutigkeit, Abruffehler und
+abweichende Inhalte bleiben unterscheidbar. Wenn der Host `refreshCatalog`
+übergibt, startet die Auflösung bei abweichenden Bytes einmal mit neu
+geladenem Katalog und neuer Sitzung. Bei Fehler oder Abbruch schliesst
+der Resolver die Sitzung. Bei Erfolg übernimmt der Aufrufer die Sitzung
+und führt `compile` aus. Erst dessen `outcome` entscheidet über die
+angeforderte Closure. Der Katalog hat eine eigene Formatversion und ändert
+weder die JVM-Projektion 4 noch das Bridge-Protokoll 3.1.
+
+## Portable Projektion (AP4)
+
+`guru.interlis.explorer.projection.Projection` verarbeitet einen frischen
+FULL-Reader mit seinem eigenen Transferplan. Der Aufrufer besitzt den
+Reader und die Transaktion. Ein Aufruf von `advance()` liest höchstens ein
+Ereignis. Der synchrone Empfänger erhält die Zeilen in Spaltenreihenfolge
+von `ProjectionSchema`. Die Projektion puffert keine Lieferung. Der
+Speicherbedarf hängt auch von der Grösse des aktuellen Objekts ab.
+Bei Abbruch oder Fehler verwirft der Host alle Zeilen der Sitzung.
+Erst nach `false` darf er die Referenzen mit `RESOLVE_REFERENCES`
+auflösen und die Transaktion abschliessen.
+
+```java
+var projection = new Projection(reader, cancellation, sink);
+while (projection.advance()) {
+    cancellation.throwIfCancellationRequested();
+}
+var catalog = ProjectionSchema.catalog(List.of("count", "sum"));
+var suggestions = catalog.complete("SELECT * FROM sca", 17);
+```
+
+Basket- und Objektpositionen beginnen pro Transfer bei 1,
+Referenzpositionen pro Objekt bei 1 und Listenindizes bei 0.
+`target_position` bleibt bis zur eindeutigen Auflösung leer.
+`number_text` und `number_plain` bleiben auch ausserhalb von BIGINT
+und DECIMAL(38,18) exakt. Nicht darstellbare typisierte Werte sind null.
+Die portable Ausgabe erhält fehlerhafte Werte im getaggten JSON.
+Die strikte Prüfung und die zusätzlichen Tabellen für Zustände,
+Listenelemente, Geometrien und Assoziationen bleiben beim JVM-Import.
+
+Der Startkatalog enthält transfer, basket, object, scalar und reference.
+Der Host kann ihn durch einen `SqlCatalog` aus den tatsächlich sichtbaren
+Relationen und Funktionen ersetzen. Vorschläge ersetzen das halboffene
+UTF-16-Intervall von `start` bis `end`. Die Desktop-API delegiert an
+dieselbe Logik. Speicherprojektion 4 und Bridge 3.1 bleiben unverändert.
+
+## Temporäre DuckDB-Wasm-Sitzung (AP5)
+
+`importXtf(file, { client, catalog, signal, progress })` erwartet einen
+CompilerClient und einen Browserkatalog v1. Signal und synchroner
+Fortschrittscallback sind optional. Der Aufrufer besitzt den Client.
+Der Import schliesst die für die Modellauflösung geöffnete Sitzung.
+`progress` erhält die kumulierten Zeilenzahlen nach jedem geschriebenen Block.
+
+Die Datenbank bleibt während des Imports privat. Erst nach vollständigem
+EOF, Referenzauflösung und CHECKPOINT erhält der Aufrufer
+`{ counts, query, close }`. Die Referenzauflösung verarbeitet pro Schritt
+20 000 Quellpositionen gegen alle Ziele. Ein Fehler oder Abbruch verwirft
+die gesamte private Datenbank. Laufende DuckDB-Schreiboperationen dürfen
+vor dem Abbruch abschliessen. `query(sql)` materialisiert eine Arrow-Tabelle.
+Der Host muss die Ergebnismenge begrenzen und `await close()` aufrufen.
+
+`close()` ist idempotent und entfernt das eigene Verzeichnis einschliesslich
+temporärer Dateien. Nach einem abrupten Tab-Ende bereinigt der nächste
+Import verwaiste Verzeichnisse mit dem Präfix `interlis-explorer-v1-`
+und UUID. Web Locks schützen aktive Sitzungen desselben Origins.
+Die Integration benötigt einen sicheren Kontext, OPFS und Web Locks.
+
+## SQL Shell (AP6, separater Regressionstest)
+
+Die lokale Shell übernimmt pro Datei eine temporäre Sitzung. Eine neue
+Dateiauswahl schliesst die alte Sitzung vor dem Import. Das mitgelieferte
+Beispiel verwendet ein lokales Modell. Für eigene Dateien gilt die
+Modellauflösung des Browserkatalogs. Der zweite Parameter von `progress`
+enthält `bytesRead` und `total`. Der Lesefortschritt ist unabhängig vom
+abschliessenden Referenzabgleich.
+
+Der Editor führt eine einzelne Abfrage über die DuckDB-Tabellenfunktion
+`query` aus. Nur die unveränderte Startabfrage läuft automatisch.
+Die Anzeige umfasst maximal 1000 Zeilen in Seiten zu 50 Zeilen.
+DuckDB konvertiert die Zellen vor dem Transport in Text. SQL-NULL
+bleibt separat erkennbar. Die Zeilengrenze begrenzt weder die Arbeit
+der Abfrage noch die Grösse einzelner Zellen.
+
+Ctrl+Leertaste öffnet die Vorschläge, Ctrl+Enter führt die Abfrage aus
+(auf macOS Cmd+Enter). Ein eigener Worker verwendet den portablen
+SQL-Katalog mit den Funktionen der laufenden DuckDB-Instanz.
+
+## Last und Abbruch (AP7)
+
+Der Import meldet über den optionalen Callback `phase` die Zustände
+`storage`, `writing`, `references` und `checkpoint`. Während eines
+Schreibvorgangs können längere Pausen zwischen zwei Fortschrittsmeldungen
+liegen. Nach zwei Sekunden zeigt die Shell die laufende Schreibphase an.
+Ein Abbruch wartet auf die laufende DuckDB-Operation. Auch 100 Prozent
+gelesene Bytes bedeuten noch keine freigegebene Sitzung.
+
+Die Worker-Kompilation bindet alle Quellen aus der Katalogauflösung in
+einem isolierten SDK-Workspace. Die lokale Beispielquelle durchläuft
+dieselbe fachliche Kompilation. Die getrennten [Last- und Live-Tests](../../tools/opfs-probe/README.md#ap7-mit-live-modellen-und-grossen-dateien)
+sind explizite Prüfungen ausserhalb des JVM-Builds.
+
+## IQL Web Shell v1 (AP8–16)
+
+Die zweite Konsolenzeile zeigt beim Start und nach `.reset` die Explorer-Version
+aus `gradle.properties`. Der Web-Build ergänzt bei verfügbarer Git-Revision
+die ersten acht Hexzeichen in Klammern und bei lokalen Änderungen den Zusatz
+`-dirty`. Auch neue, nicht ignorierte Dateien zählen als Änderungen.
+Der Kurz-SHA öffnet den Commit auf GitHub in einem neuen Tab. Das Linkziel
+verwendet den vollständigen SHA ohne den lokalen Zusatz.
+
+Die Standardoberfläche spricht IQL 2. Die SQL-Oberfläche von AP6 ist ein
+separater Regressionstest unter shell/ap7. Der interne Zugriff über
+`query(sql)` bleibt für Speicherproben verfügbar.
+
+- `execute(text)` akzeptiert einen IQL-Ausdruck. Eine Sitzung erlaubt eine
+  laufende Abfrage. Das Ergebnis enthält `labels`, `count` und `rows`.
+  Sichtbare Zeilen haben eine einsbasierte Nummer, eine optionale Herkunft
+  und Zellen mit Wert, Zustand und optionaler Herkunft. Herkunft enthält die
+  Objektposition als Dezimaltext und den unveränderten Projektionspfad.
+- `complete(text, caret)` liefert Ersetzung, Beschreibung und zwei
+  UTF-16-Offsets. Das Ende ist exklusiv. Die Shell blendet veraltete
+  Antworten aus. Vorschläge erscheinen beim Tippen. Tab und Enter übernehmen
+  den markierten Vorschlag, auch den automatisch markierten ersten Treffer.
+  Die Übernahme führt keinen Befehl aus. Bei vollständigen Punktbefehlen
+  und am abschliessenden Semikolon hat die Ausführung Vorrang. Für IQL
+  prüft Enter den Abschluss mit dem gemeinsamen Scanner.
+- Die angezeigte Anzahl gilt nach dem IQL-Limit. Bei mehr als 20 Zeilen
+  bleiben 1 bis 10 und die letzten zehn einschliesslich ihrer Nummern.
+  Es gibt keinen zweiten Abfragelauf. Das Zählen erfordert den ganzen Cursor.
+- `.inspect Z`, `.inspect N:Z` und Klick verwenden dasselbe eindeutige
+  Quellobjekt. Aggregatzeilen ohne Objekt und ausgeblendete Nummern sind
+  gesperrt. `.clear` verwirft Ausgaben und Inspektionsverweise.
+  `.reset` löscht zusätzlich Historie, Modelle und Datenbank. Import oder
+  Beispielauswahl ersetzt die Sitzung. Abbrechen beendet die Sitzung.
+- `.model` listet die geladenen Namen. `.model Name` gibt die zugehörige
+  vollständige ILI-Datei aus, einschliesslich allfälliger weiterer Modelle.
+  `.help`, `.history`, `.open` und `.datasets` laufen direkt mit Enter.
+  Die Hilfe zeigt alle acht Shell-Befehle und eine modellunabhängige
+  IQL-Kurzreferenz. Platzhalter wie `<Klasse>` sind samt Klammern zu ersetzen.
+  Ein Semikolon kennzeichnet vollständige Abfragen. Der Link am Ende der
+  Hilfe öffnet die IQL-Sprachreferenz auf GitHub in einem neuen Tab.
+
+Der Browserhost kann `execute(text, bindings)` mit benannten Parametern
+aufrufen. Namen haben keinen Doppelpunkt. Strings, Boolean, BigInt und
+sichere Ganzzahlen sind direkt zulässig. Für genaue Dezimalzahlen,
+Aufzählungen und Zeitwerte dient `{type, value}` mit den Typen
+`decimal`, `enumeration`, `date`, `time`, `datetime` und einem
+String als Wert. Die Typisierung erfolgt vor der IQL-Bindung.
+[Prüfumfang und Lastlauf](../development/web-shell-iql.md).
+
+Für den Differentialtest akzeptiert `execute(text, bindings, onRow)` einen
+optionalen synchronen Beobachter. Er erhält jede dekodierte Zeile in
+Cursorreihenfolge, auch ausgeblendete Zeilen. Der Beobachter darf die Daten
+nicht ändern. Ohne Beobachter kann der Decoder ganze Bereiche überspringen.
+Die Rückgabe bleibt auf die ersten und letzten zehn Zeilen begrenzt.
+
+Bei IQL-Fehlern mit Korrekturvorschlägen enthält das Fehlerobjekt
+`corrections` in der Reihenfolge des Binders. Jeder Eintrag hat einen
+`title` und zusammengehörige `edits` mit `start`, `end` und `replacement`.
+Die halboffenen UTF-16-Bereiche beziehen sich auf die ursprüngliche Eingabe.

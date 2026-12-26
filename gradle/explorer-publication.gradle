@@ -1,0 +1,26 @@
+publishing {
+    publications {
+        mavenJava(MavenPublication) { from components.java }
+    }
+    repositories {
+        maven {
+            name = 'sogeo'
+            url = uri('https://jars.sogeo.services/snapshots/')
+            credentials(PasswordCredentials)
+            authentication { basic(BasicAuthentication) }
+        }
+    }
+}
+def snapshot = version.toString().endsWith('-SNAPSHOT')
+tasks.withType(PublishToMavenRepository).configureEach {
+    doFirst {
+        if (System.getenv('GITHUB_EVENT_NAME') != 'push' || System.getenv('GITHUB_REF') != 'refs/heads/main'
+                || !snapshot) {
+            throw new GradleException('Publish snapshots from the main push workflow only.')
+        }
+    }
+}
+
+tasks.named('jar') {
+    into('META-INF') { from rootProject.file('LICENSE') }
+}

@@ -1,0 +1,14 @@
+INTERLIS 2.4;
+MODEL Veloverleih AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Veloverleih";
+  UNIT Kilometer [km] = 1000 [INTERLIS.m];
+  TOPIC Daten =
+    CLASS Fahrt =
+      Station : TEXT;
+      Minuten : 1..1440;
+      Fahrtag : INTERLIS.XMLDate;
+      Veloart : (Stadtvelo, Elektrovelo);
+      Strecke : 0..99999 [INTERLIS.m];
+    END Fahrt;
+  END Daten;
+END Veloverleih.

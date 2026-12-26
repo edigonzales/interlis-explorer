@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
 
 /** Bind one typed relation, even when the catalog is empty. Only fixed column names enter SQL. */
 final class IqlCatalogSql {
@@ -21,7 +20,7 @@ final class IqlCatalogSql {
     private static final String DATA = "\0catalog\0";
 
     static Relation relation(IqlCatalog.Table table, CancellationToken cancellation) {
-        var fields = new StringJoiner(", ");
+        var fields = new IqlJoiner(", ");
         var schema = new JsonObject();
         schema.addProperty("_row", "BIGINT");
         for (var column : table.columns()) {
@@ -64,7 +63,7 @@ final class IqlCatalogSql {
     }
 
     static Relation classCounts(Relation base, IqlModel model) {
-        var links = new StringJoiner(", ");
+        var links = new IqlJoiner(", ");
         for (var owner : model.plan().objects()) {
             if (owner.kind() != guru.interlis.model.SymbolKind.CLASS || !model.visible(owner.name().declared())) continue;
             for (var child : model.descendants(owner)) {

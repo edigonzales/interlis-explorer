@@ -1,0 +1,13 @@
+INTERLIS 2.4;
+MODEL Grundstuecke AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Grundstuecke";
+  TOPIC Daten =
+    DOMAIN
+      !!@ CRS = "EPSG:2056"
+      Lage = COORD 2400000.00..2900000.00, 1000000.00..1400000.00;
+    CLASS Parzelle =
+      Nummer : TEXT;
+      Mittelpunkt : Lage;
+    END Parzelle;
+  END Daten;
+END Grundstuecke.

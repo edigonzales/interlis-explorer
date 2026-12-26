@@ -1,5 +1,7 @@
 package guru.interlis.explorer;
 
+import guru.interlis.explorer.projection.internal.StoreCodec;
+
 import guru.interlis.explorer.DuckDbStore.StoredObject;
 import guru.interlis.model.SymbolKind;
 import guru.interlis.model.SymbolRef;

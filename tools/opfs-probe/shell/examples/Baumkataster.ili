@@ -1,0 +1,11 @@
+INTERLIS 2.4;
+MODEL Baumkataster AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Baumkataster";
+  TOPIC Daten =
+    CLASS Baum =
+      Standort : TEXT;
+      Baumart : TEXT;
+      Pflanzjahr : 1800..2100;
+    END Baum;
+  END Daten;
+END Baumkataster.

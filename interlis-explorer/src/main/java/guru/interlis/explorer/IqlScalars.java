@@ -39,7 +39,7 @@ final class IqlScalars {
             return new Computed(Kind.NUMBER, result.append(" END::VARCHAR").toString());
         }
         String alias = sql.alias();
-        var mapping = new java.util.StringJoiner(", ");
+        var mapping = new IqlJoiner(", ");
         for (int i = 0; i < values.size(); i++) mapping.add("(" + values.get(i) + ", " + (i + 1) + ")");
         scope.joins.add(" LEFT JOIN (VALUES " + mapping + ") " + alias + "(path, ord) ON " + alias + ".path = " + input);
         String ordinal = alias + ".ord::VARCHAR";
@@ -229,14 +229,14 @@ final class IqlScalars {
     private Computed enumPredicate(Scope scope, IqlSyntax.Call call, IqlBuiltin builtin) {
         var domain = sql.bound.orderings().get(call);
         var values = new java.util.ArrayList<String>();
-        var valid = new java.util.StringJoiner(" AND ");
+        var valid = new IqlJoiner(" AND ");
         for (var argument : call.arguments()) {
             if (argument instanceof IqlSyntax.Literal literal) {
                 values.add(quote(literal.value().toString()));
             } else {
                 var input = sql.scalar(scope, sql.resolve(scope, argument), anchor(argument)).sql();
                 var type = sql.bound.orderings().get(argument);
-                var allowed = new java.util.StringJoiner(", ");
+                var allowed = new IqlJoiner(", ");
                 for (int i = 0; i < type.values().size(); i++) {
                     if (IqlModel.selectable(type, i)) allowed.add(quote(type.values().get(i).path()));
                 }

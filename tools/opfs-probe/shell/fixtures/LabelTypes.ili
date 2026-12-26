@@ -1,0 +1,4 @@
+INTERLIS 2.3;
+MODEL LabelTypes (en) AT "https://example.invalid/labels" VERSION "1" =
+  DOMAIN Label = TEXT*80;
+END LabelTypes.

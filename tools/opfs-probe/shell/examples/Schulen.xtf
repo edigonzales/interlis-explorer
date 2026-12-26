@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Schulen">
+  <i:headersection>
+    <i:models><i:model>Schulen</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Gemeinde i:tid="o1"><Ortsname>Solothurn</Ortsname></Gemeinde>
+      <Gemeinde i:tid="o2"><Ortsname>Olten</Ortsname></Gemeinde>
+      <Schule i:tid="o3"><Schulname>Sonnenrain</Schulname><Kinder>175</Kinder><gemeindeRef i:ref="o1"/></Schule>
+      <Schule i:tid="o4"><Schulname>Aareblick</Schulname><Kinder>230</Kinder><gemeindeRef i:ref="o2"/></Schule>
+      <Schule i:tid="o5"><Schulname>Eichholz</Schulname><Kinder>95</Kinder><gemeindeRef i:ref="o1"/></Schule>
+    </Daten>
+  </i:datasection>
+</i:transfer>

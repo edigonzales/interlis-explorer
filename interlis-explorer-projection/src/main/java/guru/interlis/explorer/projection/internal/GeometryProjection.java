@@ -1,4 +1,4 @@
-package guru.interlis.explorer;
+package guru.interlis.explorer.projection.internal;
 
 import guru.interlis.transfer.TransferGeometry;
 import guru.interlis.transfer.TransferGeometry.Arc;
@@ -20,7 +20,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Writes the native query geometry as standard WKB, without changing the transfer value. */
-final class GeometryProjection {
+public final class GeometryProjection {
     private static final int MAX_VERTICES = 1_000_000;
     private static final int POINT = 1;
     private static final int LINE = 2;
@@ -39,7 +39,7 @@ final class GeometryProjection {
         this.tolerance = tolerance;
     }
 
-    static byte[] encode(TransferGeometry value, double tolerance) {
+    public static byte[] encode(TransferGeometry value, double tolerance) {
         Coordinate first = firstCoordinate(value);
         var writer = new GeometryProjection(first == null ? 2 : first.ordinates().size(), tolerance);
         writer.geometry(value);
@@ -222,12 +222,12 @@ final class GeometryProjection {
                                        BigDecimal chordY, BigDecimal side) {
         if (chordX.signum() == 0 && chordY.signum() == 0) {
             return supportX.signum() == 0 && supportY.signum() == 0 ? null
-                    : new Center(supportX.divide(BigDecimal.TWO), supportY.divide(BigDecimal.TWO));
+                    : new Center(supportX.divide(BigDecimal.valueOf(2)), supportY.divide(BigDecimal.valueOf(2)));
         }
         if (side.signum() == 0) {
             return null;
         }
-        var denominator = side.negate().multiply(BigDecimal.TWO);
+        var denominator = side.negate().multiply(BigDecimal.valueOf(2));
         var supportSquared = supportX.multiply(supportX).add(supportY.multiply(supportY));
         var chordSquared = chordX.multiply(chordX).add(chordY.multiply(chordY));
         return new Center(supportSquared.multiply(chordY).subtract(chordSquared.multiply(supportY))
@@ -248,12 +248,30 @@ final class GeometryProjection {
         return side == 0 || side == direction ? minor : 2 * Math.PI - minor;
     }
 
+    // JVM and browser Math.sin can differ by one ulp. This changes the WKB and
+    // subsequent LENGTH results. Arc steps are bounded by one revolution.
+    // Reduce to [-pi/4, pi/4] with the low part of pi/2, then evaluate the
+    // sine or cosine series through degree 19 using only IEEE basic operations.
+    private static double arcSinus(double angle) {
+        int quadrant = (int) Math.floor(angle / (Math.PI / 2) + 0.5);
+        double x = (angle - quadrant * (Math.PI / 2)) - quadrant * 6.123233995736766E-17;
+        double square = x * x;
+        boolean cosine = (quadrant & 1) != 0;
+        double sum = 1;
+        for (int i = cosine ? 18 : 19; i >= 4; i -= 2) {
+            sum = 1 - square * sum / (i * (i - 1));
+        }
+        // Add the small correction to the leading term only after scaling it.
+        double value = cosine ? 1 - square * sum / 2 : x - square * x * sum / 6;
+        return (quadrant & 2) == 0 ? value : -value;
+    }
+
     private static void appendSteps(List<Coordinate> points, double x, double y, double radialX,
                                     double radialY, double sweep, int steps, Coordinate end) {
         for (int step = 1; step < steps; step++) {
             double angle = sweep * step / steps;
-            double sine = Math.sin(angle);
-            double halfSine = Math.sin(angle / 2);
+            double sine = arcSinus(angle);
+            double halfSine = arcSinus(angle / 2);
             double cosineMinusOne = -2 * halfSine * halfSine;
             var px = number(x + (radialX * cosineMinusOne - radialY * sine));
             var py = number(y + (radialX * sine + radialY * cosineMinusOne));

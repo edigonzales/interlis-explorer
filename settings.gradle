@@ -43,3 +43,4 @@ dependencyResolutionManagement {
 
 rootProject.name = 'interlis-explorer-build'
 include 'interlis-explorer', 'interlis-explorer-gui', 'interlis-dbeaver'
+include 'interlis-browser-catalog', 'interlis-explorer-projection'

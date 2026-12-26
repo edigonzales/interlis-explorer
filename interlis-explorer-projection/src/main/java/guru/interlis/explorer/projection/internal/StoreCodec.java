@@ -1,4 +1,4 @@
-package guru.interlis.explorer;
+package guru.interlis.explorer.projection.internal;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -35,11 +35,11 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Maps owned transfer values to JSON, rebinding declaration names in the supplied plan. */
-final class StoreCodec {
+public final class StoreCodec {
     private final TransferPlan plan;
     private final Map<SymbolRef, String> slotNames = new HashMap<>();
 
-    StoreCodec(TransferPlan plan) {
+    public StoreCodec(TransferPlan plan) {
         this.plan = plan;
         for (var object : plan.objects()) {
             for (var slot : object.slots()) {
@@ -48,7 +48,7 @@ final class StoreCodec {
         }
     }
 
-    JsonArray header(TransferEvent.StartTransfer event, Optional<XtfEncoding> encoding) {
+    public JsonArray header(TransferEvent.StartTransfer event, Optional<XtfEncoding> encoding) {
         return array(event.source().map(SourceId::value).orElse(null), event.sender().orElse(null),
                 event.comment().orElse(null), array(event.models(), model -> array(
                         plan.model(model.model()).orElseThrow().name().declared().toString(),
@@ -57,7 +57,7 @@ final class StoreCodec {
                 array(slotNames.values().stream().distinct().sorted().toList(), JsonPrimitive::new));
     }
 
-    Optional<XtfEncoding> verify(String json) {
+    public Optional<XtfEncoding> verify(String json) {
         var data = parseArray(json);
         if (data.size() != 7) {
             throw new IllegalArgumentException("Store has no transfer plan signature. Reimport the original transfer.");
@@ -71,7 +71,7 @@ final class StoreCodec {
         return optional(data, 4).map(XtfEncoding::valueOf);
     }
 
-    TransferEvent.StartTransfer header(String json) {
+    public TransferEvent.StartTransfer header(String json) {
         var data = parseArray(json);
         return new TransferEvent.StartTransfer(optional(data, 0).map(SourceId::new), optional(data, 1),
                 optional(data, 2), list(data.get(3), declaration -> {
@@ -82,13 +82,13 @@ final class StoreCodec {
                 }));
     }
 
-    JsonArray basket(TransferEvent.StartBasket event) {
+    public JsonArray basket(TransferEvent.StartBasket event) {
         return array(basketId(event.id()), topicName(event.topic()), array(event.additionalTopics(),
                 ref -> new JsonPrimitive(topicName(ref))), event.consistency().name(), event.stableOid().orElse(null),
                 array(event.domainBindings(), binding -> array(domainName(binding.generic()), domainName(binding.concrete()))));
     }
 
-    TransferEvent.StartBasket basket(String json) {
+    public TransferEvent.StartBasket basket(String json) {
         var data = parseArray(json);
         return new TransferEvent.StartBasket(basketId(data.get(0)), topic(text(data, 1)),
                 list(data.get(2), name -> topic(name.getAsString())), TransferEvent.BasketKind.FULL,
@@ -125,12 +125,12 @@ final class StoreCodec {
         return resolve(name, ref -> plan.symbol(ref).known().orElseThrow() instanceof DomainSymbol, "domain");
     }
 
-    String objectName(SymbolRef type) {
+    public String objectName(SymbolRef type) {
         return plan.object(type).orElseThrow(() -> new IllegalArgumentException("Unknown transfer object type " + type))
                 .name().declared().toString();
     }
 
-    String slotName(SymbolRef declaration) {
+    public String slotName(SymbolRef declaration) {
         String name = slotNames.get(declaration);
         if (name == null || !slot(name).equals(declaration)) {
             throw new IllegalArgumentException("Cannot bind transfer slot " + declaration);
@@ -138,13 +138,13 @@ final class StoreCodec {
         return name;
     }
 
-    JsonArray identity(TransferIdentity id) {
+    public JsonArray identity(TransferIdentity id) {
         return array(basketId(id.currentBasket()), id.originalBasket().map(StoreCodec::basketId).orElse(null),
                 id.tid().map(tid -> array(tid.value(), tid.origin().name())).orElse(null),
                 id.oid().map(ObjectOid::value).orElse(null), id.source().map(SourceId::value).orElse(null));
     }
 
-    TransferIdentity identity(String json) {
+    public TransferIdentity identity(String json) {
         var data = parseArray(json);
         return new TransferIdentity(basketId(data.get(0)),
                 nonNull(data.get(1)).map(StoreCodec::basketId),
@@ -153,7 +153,7 @@ final class StoreCodec {
                 optional(data, 3).map(ObjectOid::new), optional(data, 4).map(SourceId::new));
     }
 
-    JsonObject fields(Structured object) {
+    public JsonObject fields(Structured object) {
         var fields = new JsonObject();
         for (var entry : object.values().entrySet()) {
             fields.add(slotName(entry.getKey()), value(entry.getValue()));
@@ -161,11 +161,11 @@ final class StoreCodec {
         return fields;
     }
 
-    Structured structure(String type, String json) {
+    public Structured structure(String type, String json) {
         return structure(type, JsonParser.parseString(json).getAsJsonObject());
     }
 
-    Structured structure(String type, JsonObject fields) {
+    public Structured structure(String type, JsonObject fields) {
         var ref = resolve(type, candidate -> plan.object(candidate).isPresent(), "object type");
         var values = new LinkedHashMap<SymbolRef, TransferValue>();
         for (var entry : fields.entrySet()) {
@@ -174,7 +174,7 @@ final class StoreCodec {
         return new Structured(ref, values);
     }
 
-    QualifiedName referenceSlot(String name) {
+    public QualifiedName referenceSlot(String name) {
         slot(name);
         return qualifiedName(name);
     }
@@ -192,7 +192,7 @@ final class StoreCodec {
         return candidates.getFirst();
     }
 
-    JsonArray value(TransferValue value) {
+    public JsonArray value(TransferValue value) {
         return switch (value) {
             case Text text -> array("text", text.value());
             case BooleanValue bool -> array("boolean", bool.value());
@@ -226,7 +226,7 @@ final class StoreCodec {
     }
 
     /** Follow a projection path through tagged structures and zero-based collection elements. */
-    TransferValue valueAt(JsonObject fields, String path) {
+    public TransferValue valueAt(JsonObject fields, String path) {
         String[] steps = path.substring(1).split("/");
         JsonElement encoded = fields.get(steps[0]);
         for (int i = 1; i < steps.length; i++) {
@@ -237,7 +237,7 @@ final class StoreCodec {
         return value(encoded);
     }
 
-    TransferValue value(JsonElement json) {
+    public TransferValue value(JsonElement json) {
         var data = json.getAsJsonArray();
         return switch (text(data, 0)) {
             case "text" -> new Text(text(data, 1));
@@ -289,7 +289,7 @@ final class StoreCodec {
         return new Invalid(text(data, 1), text(data, 2), data.get(3).getAsInt(), data.get(4).getAsInt());
     }
 
-    static JsonArray reference(Reference reference) {
+    public static JsonArray reference(Reference reference) {
         String origin = reference.target() instanceof TransferId tid ? tid.origin().name() : null;
         return array("reference", reference.target().value(), origin,
                 reference.targetBasket().map(StoreCodec::basketId).orElse(null), reference.external(),
@@ -297,7 +297,7 @@ final class StoreCodec {
                 reference.invalidOrderPosition().map(StoreCodec::invalid).orElse(null));
     }
 
-    static Reference reference(String json) {
+    public static Reference reference(String json) {
         return reference(parseArray(json));
     }
 
@@ -397,7 +397,7 @@ final class StoreCodec {
         return new BasketId(text(data, 0), IdOrigin.valueOf(text(data, 1)));
     }
 
-    static QualifiedName qualifiedName(String name) {
+    public static QualifiedName qualifiedName(String name) {
         return QualifiedName.of(name.split("\\.", -1));
     }
 

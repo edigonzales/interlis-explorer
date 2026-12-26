@@ -1,0 +1,16 @@
+INTERLIS 2.4;
+MODEL Bibliothek AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Bibliothek";
+  TOPIC Daten =
+    CLASS Leser =
+      Vorname : TEXT;
+    END Leser;
+    CLASS Buch =
+      Titel : TEXT;
+    END Buch;
+    ASSOCIATION Ausleihe =
+      ausgeliehenAn -- {0..1} Leser;
+      buecher -- {0..*} Buch;
+    END Ausleihe;
+  END Daten;
+END Bibliothek.

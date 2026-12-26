@@ -1,14 +1,14 @@
-package guru.interlis.explorer;
+package guru.interlis.explorer.projection.internal;
 
 import guru.interlis.model.*;
 import guru.interlis.transfer.*;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
+import java.io.ByteArrayOutputStream;
+import guru.interlis.source.Hex;
+import guru.interlis.source.Sha256;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,17 +17,12 @@ import java.util.Set;
  * Source ranges, local compiler IDs, comments and revisions never enter the digest. */
 final class StoreSignature {
     private final TransferPlan plan;
-    private final MessageDigest digest;
+    private final ByteArrayOutputStream digest = new ByteArrayOutputStream();
     private final Map<SymbolId, String> names = new HashMap<>();
     private final Set<SymbolId> definitions = new HashSet<>();
 
     private StoreSignature(TransferPlan plan) {
         this.plan = plan;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException impossible) {
-            throw new AssertionError(impossible);
-        }
         plan.schema().semanticGraph().qualifiedNames().forEach((name, ids) ->
                 ids.forEach(id -> names.put(id, name.toString())));
     }
@@ -76,7 +71,7 @@ final class StoreSignature {
                 }
             }
         }
-        return HexFormat.of().formatHex(digest.digest());
+        return Hex.encode(Sha256.digest(digest.toByteArray()));
     }
 
     private void oids(List<OidRule> rules) {
@@ -189,9 +184,10 @@ final class StoreSignature {
     private void add(Object... values) {
         for (var value : values) {
             byte[] bytes = value.toString().getBytes(StandardCharsets.UTF_8);
-            digest.update(Integer.toString(bytes.length).getBytes(StandardCharsets.US_ASCII));
-            digest.update((byte) ':');
-            digest.update(bytes);
+            var size = Integer.toString(bytes.length).getBytes(StandardCharsets.US_ASCII);
+            digest.write(size, 0, size.length);
+            digest.write(':');
+            digest.write(bytes, 0, bytes.length);
         }
     }
 }

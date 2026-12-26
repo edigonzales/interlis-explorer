@@ -31,9 +31,27 @@ final class IqlSpatial {
                 arguments += ", " + point + ".origin";
             }
             String result = "ST_" + function + "(" + arguments + ")";
+            if (function.equals("LENGTH")) result = planarLength(geom);
             if (measurement.point() != null) result = "CASE WHEN NOT ST_IsEmpty(" + geom + ") THEN " + result + " END";
             return new Computed(Kind.NUMBER, IqlNumbers.measurement(result));
         });
+    }
+
+    // Native and Wasm ST_Length can disagree by one ulp for identical WKB.
+    // Keep XY arithmetic and summation order explicit, restarting at every part.
+    private static String planarLength(String geom) {
+        return """
+                CASE WHEN %1$s IS NULL THEN NULL ELSE coalesce(list_sum(list_transform(
+                    list_transform(ST_Dump(%1$s), lambda part:
+                        list_transform(ST_Dump(ST_Points(part.geom)), lambda pt:
+                            {'x': ST_X(pt.geom), 'y': ST_Y(pt.geom)})),
+                    lambda coords: list_sum(list_transform(
+                        list_transform(list_zip(coords, coords[2:], true), lambda pair:
+                            {'dx': pair[2].x - pair[1].x, 'dy': pair[2].y - pair[1].y}),
+                        lambda delta: sqrt(delta.dx * delta.dx + delta.dy * delta.dy)
+                    ))
+                )), 0.0) END
+                """.formatted(geom);
     }
 
     // Form an independent inner relation. DuckDB can use its spatial join operator

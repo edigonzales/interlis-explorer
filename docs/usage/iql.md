@@ -1076,6 +1076,8 @@ ORDER BY Berechnet DESC
 DuckDB Spatial berechnet die Messwerte planar aus den XY-Koordinaten der
 nativen Projektion in LV95 (EPSG:2056). Z bleibt in der Geometrie erhalten.
 Kreisbögen können in der Projektion durch Strecken angenähert sein.
+Für LENGTH summiert IQL die euklidischen XY-Abstände aufeinanderfolgender
+Punkte je Linienzug. Zwischen getrennten Linienzügen entsteht keine Strecke.
 Die Messungen sind Gleitkommaberechnungen. IQL überführt die Ergebnisse
 für Vergleiche, Gruppierung und Aggregate in DECIMAL(38,18). Fehlende
 Geometrien und Abstände zu leeren Geometrien ergeben NULL. Zahlenliterale

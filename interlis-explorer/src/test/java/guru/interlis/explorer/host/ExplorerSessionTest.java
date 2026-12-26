@@ -39,6 +39,34 @@ class ExplorerSessionTest {
     @TempDir Path temp;
 
     @Test
+    void matchesBrowserReferenceStates() throws Exception {
+        try (var relations = openFixture("ili24", "RelationsDemo", "relations-demo.xtf");
+             var cursor = relations.store().query("SELECT i->details->owner->title, STATE(i->details->owner) FROM Item i",
+                     guru.interlis.explorer.QueryOptions.defaults(), RUN)) {
+            assertTrue(cursor.next());
+            assertEquals("Parent", cursor.getString(0));
+            assertTrue(cursor.next());
+            assertEquals("UNKNOWN", cursor.state(0).name());
+            assertEquals("UNRESOLVED", cursor.getString(1));
+        }
+    }
+
+    @Test
+    void matchesBrowserParentCursorAfterImport() throws Exception {
+        try (var relations = openFixture("ili24", "RelationsDemo", "relations-demo.xtf");
+             var cursor = relations.store().query("SELECT title FROM Parent",
+                     guru.interlis.explorer.QueryOptions.defaults(), RUN)) {
+            assertTrue(cursor.next());
+            assertEquals("TEXT", cursor.columns().getFirst().kind().name());
+            assertEquals("VALUE", cursor.state(0).name());
+            assertEquals("Parent", cursor.getString(0));
+            assertEquals(new Occurrence(1, ""), cursor.occurrence().orElseThrow());
+            assertEquals(new Occurrence(1, "/RelationsDemo.Data.Parent.title"), cursor.occurrence(0).orElseThrow());
+            assertFalse(cursor.next());
+        }
+    }
+
+    @Test
     void opensTwoIndependentXtf24DeliveriesAndKeepsNestedValues() throws Exception {
         try (var structures = openFixture("ili24", "Reference24", "structures-and-link.xtf")) {
             Path relationsDirectory;

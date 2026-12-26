@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Veloverleih">
+  <i:headersection>
+    <i:models><i:model>Veloverleih</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Fahrt i:tid="o1"><Station>Bahnhof</Station><Minuten>12</Minuten><Fahrtag>2026-06-01</Fahrtag><Veloart>Stadtvelo</Veloart><Strecke>1250</Strecke></Fahrt>
+      <Fahrt i:tid="o2"><Station>Altstadt</Station><Minuten>18</Minuten><Fahrtag>2026-06-02</Fahrtag><Veloart>Elektrovelo</Veloart><Strecke>2500</Strecke></Fahrt>
+      <Fahrt i:tid="o3"><Station>Bahnhof</Station><Minuten>20</Minuten><Fahrtag>2026-06-03</Fahrtag><Veloart>Stadtvelo</Veloart><Strecke>3750</Strecke></Fahrt>
+      <Fahrt i:tid="o4"><Station>Schwimmbad</Station><Minuten>42</Minuten><Fahrtag>2026-06-04</Fahrtag><Veloart>Elektrovelo</Veloart><Strecke>5000</Strecke></Fahrt>
+      <Fahrt i:tid="o5"><Station>Altstadt</Station><Minuten>10</Minuten><Fahrtag>2026-06-05</Fahrtag><Veloart>Stadtvelo</Veloart><Strecke>6250</Strecke></Fahrt>
+      <Fahrt i:tid="o6"><Station>Bahnhof</Station><Minuten>16</Minuten><Fahrtag>2026-06-06</Fahrtag><Veloart>Elektrovelo</Veloart><Strecke>7500</Strecke></Fahrt>
+    </Daten>
+  </i:datasection>
+</i:transfer>

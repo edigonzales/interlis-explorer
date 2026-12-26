@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INTERLIS Explorer · SQL</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#62e4ce" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M2 9 16 2 30 9 16 16Z" fill="#62e4ce" fill-opacity=".25"/><path d="m2 16 14 7 14-7M2 23l14 7 14-7"/>
+  </svg>
+  <strong>INTERLIS <span>Explorer</span></strong><span class="badge">SQL Shell</span>
+  <span class="right" id="state">Keine Sitzung</span>
+</header>
+<main>
+  <aside>
+    <h2>Datenquelle</h2>
+    <input hidden id="file" type="file" accept=".xtf,.xml">
+    <button id="pick" class="primary"><span aria-hidden="true">↑</span> XTF-Datei öffnen</button>
+    <button id="demo">Beispiel laden</button>
+    <div id="source" hidden>
+      <strong id="filename"></strong><progress aria-label="Import läuft"></progress>
+      <div id="status" role="status"></div><button id="close">Abbrechen</button>
+    </div>
+    <h2>Tabellen</h2><div id="tables"></div>
+    <p>Die Datenbank liegt temporär in diesem Browser. Modelle werden über die Solothurner Mirrors geladen.</p>
+  </aside>
+  <section>
+    <div class="bar"><b><span class="icon">›_</span> SQL-Editor</b>
+      <button id="suggest" class="right">Vorschläge</button>
+      <button class="primary" id="run" disabled>▶ &nbsp;Ausführen</button>
+    </div>
+    <div id="editor"></div>
+    <div class="keys"><kbd>Ctrl</kbd> + <kbd>Leertaste</kbd> Vorschläge &nbsp; · &nbsp; <kbd id="mod">Ctrl</kbd> + <kbd>Enter</kbd> Ausführen</div>
+    <div class="bar"><b><span class="icon">▦</span> Ergebnis</b><span id="summary" role="status" class="right"></span></div>
+    <div id="grid" tabindex="0"></div>
+    <footer><span id="pages"></span><button class="right" id="prev" disabled>‹ Zurück</button><button id="next" disabled>Weiter ›</button></footer>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</html>

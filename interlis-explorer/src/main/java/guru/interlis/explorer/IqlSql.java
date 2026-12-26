@@ -743,10 +743,15 @@ final class IqlSql {
     }
 
     String jdbc(String sql, List<Object> arguments) {
-        return PLACEHOLDER.matcher(sql).replaceAll(match -> {
+        var match = PLACEHOLDER.matcher(sql);
+        var result = new StringBuilder();
+        int offset = 0;
+        while (match.find()) {
             arguments.add(parameters.get(Integer.parseInt(match.group(1))));
-            return "?";
-        });
+            result.append(sql, offset, match.start()).append('?');
+            offset = match.end();
+        }
+        return result.append(sql, offset, sql.length()).toString();
     }
 
     String alias() { return "iq" + ++aliasNumber; }

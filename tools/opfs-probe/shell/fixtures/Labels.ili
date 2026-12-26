@@ -1,0 +1,9 @@
+INTERLIS 2.3;
+MODEL Labels (en) AT "https://example.invalid/labels" VERSION "1" =
+  IMPORTS LabelTypes;
+  TOPIC Data =
+    CLASS Item =
+      title : MANDATORY LabelTypes.Label;
+    END Item;
+  END Data;
+END Labels.

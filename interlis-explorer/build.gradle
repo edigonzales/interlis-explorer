@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation project(':interlis-explorer-projection')
     api "guru.interlis:interlis-model:$interlisVersion"
     api "guru.interlis:interlis-repository:$interlisVersion"
     api "guru.interlis:interlis-transfer:$interlisVersion"
@@ -19,29 +20,18 @@ tasks.named('test') {
     systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
 }
 
-publishing {
-    publications {
-        mavenJava(MavenPublication) { from components.java }
-    }
-    repositories {
-        maven {
-            name = 'sogeo'
-            url = uri('https://jars.sogeo.services/snapshots/')
-            credentials(PasswordCredentials)
-            authentication { basic(BasicAuthentication) }
-        }
-    }
-}
-def snapshot = version.toString().endsWith('-SNAPSHOT')
-tasks.withType(PublishToMavenRepository).configureEach {
-    doFirst {
-        if (System.getenv('GITHUB_EVENT_NAME') != 'push' || System.getenv('GITHUB_REF') != 'refs/heads/main'
-                || !snapshot) {
-            throw new GradleException('Publish snapshots from the main push workflow only.')
-        }
-    }
-}
+apply from: rootProject.file('gradle/explorer-publication.gradle')
 
-tasks.named('jar') {
-    into('META-INF') { from rootProject.file('LICENSE') }
+// The browser test consumes fresh cursor results, never checked-in snapshots.
+if (providers.gradleProperty('iqlParity').isPresent()) {
+    tasks.named('test') {
+        def oracle = layout.buildDirectory.dir('iql-parity').get().asFile
+        binaryResultsDirectory.set(layout.buildDirectory.dir("test-results/iqlParity/binary"))
+        reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/iqlParity"))
+        reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/iqlParity"))
+        inputs.dir(rootProject.file('tools/opfs-probe/shell/examples'))
+        systemProperty 'iql.parity', oracle.absolutePath
+        outputs.upToDateWhen { false }
+        doFirst { delete(oracle) }
+    }
 }

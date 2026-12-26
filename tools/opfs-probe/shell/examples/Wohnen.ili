@@ -1,0 +1,13 @@
+INTERLIS 2.4;
+MODEL Wohnen AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Wohnen";
+  TOPIC Daten =
+    STRUCTURE Wohnung =
+      Zimmer : 1..10;
+    END Wohnung;
+    CLASS Haus =
+      Adresse : TEXT;
+      Wohnungen : LIST {1..*} OF Wohnung;
+    END Haus;
+  END Daten;
+END Wohnen.

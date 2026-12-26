@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Grundstuecke">
+  <i:headersection>
+    <i:models><i:model>Grundstuecke</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Parzelle i:tid="o1"><Nummer>P-21</Nummer><Mittelpunkt><g:coord><g:c1>2606000.00</g:c1><g:c2>1227500.00</g:c2></g:coord></Mittelpunkt></Parzelle>
+      <Parzelle i:tid="o2"><Nummer>P-22</Nummer><Mittelpunkt><g:coord><g:c1>2606100.00</g:c1><g:c2>1227540.00</g:c2></g:coord></Mittelpunkt></Parzelle>
+      <Parzelle i:tid="o3"><Nummer>P-23</Nummer><Mittelpunkt><g:coord><g:c1>2607000.00</g:c1><g:c2>1227600.00</g:c2></g:coord></Mittelpunkt></Parzelle>
+    </Daten>
+  </i:datasection>
+</i:transfer>

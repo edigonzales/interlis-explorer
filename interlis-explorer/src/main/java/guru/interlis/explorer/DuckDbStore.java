@@ -1,5 +1,8 @@
 package guru.interlis.explorer;
 
+import guru.interlis.explorer.projection.ProjectionSchema;
+import guru.interlis.explorer.projection.internal.StoreCodec;
+
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.model.QualifiedName;
 import guru.interlis.model.SymbolRef;
@@ -112,23 +115,9 @@ public final class DuckDbStore implements AutoCloseable {
             attach.execute();
             connection.setCatalog("explorer");
             Spatial spatial = loadSpatial(connection, provisionSpatial);
-            statement.execute("""
-                    CREATE TABLE IF NOT EXISTS transfer (
-                        singleton BOOLEAN PRIMARY KEY CHECK (singleton), metadata JSON NOT NULL
-                    )
-                    """);
-            statement.execute("""
-                    CREATE TABLE IF NOT EXISTS basket (
-                        position BIGINT PRIMARY KEY, bid VARCHAR NOT NULL UNIQUE, metadata JSON NOT NULL
-                    )
-                    """);
-            statement.execute("""
-                    CREATE TABLE IF NOT EXISTS object (
-                        position BIGINT PRIMARY KEY, basket_position BIGINT NOT NULL,
-                        type_name VARCHAR NOT NULL, tid VARCHAR, oid VARCHAR, identity JSON NOT NULL,
-                        consistency VARCHAR NOT NULL, fields JSON USING COMPRESSION zstd NOT NULL
-                    )
-                    """);
+            statement.execute(ProjectionSchema.TRANSFER);
+            statement.execute(ProjectionSchema.BASKET);
+            statement.execute(ProjectionSchema.OBJECT);
             var store = new DuckDbStore(connection, plan, spatial);
             header(connection).ifPresent(store.codec::verify);
             store.prepareProjections();
@@ -372,26 +361,23 @@ public final class DuckDbStore implements AutoCloseable {
                 }
                 switch (event) {
                     case StartTransfer start -> {
-                        if (!reader.stableIdentityNamespaces().isEmpty()) {
-                            throw new IllegalArgumentException("The store profile does not support stable identity aliases");
-                        }
-                        transfer.setString(1, codec.header(start, reader.xtfEncoding()).toString());
+                        transfer.setString(1, projection.transferRow(reader, start).header());
                         transfer.executeUpdate();
                         started = true;
                     }
                     case StartBasket start -> {
-                        if (start.kind() != BasketKind.FULL || start.startState().isPresent() || start.endState().isPresent()) {
-                            throw new IllegalArgumentException("The store only supports FULL baskets without incremental state");
-                        }
-                        basket.setLong(1, ++basketPosition);
-                        basket.setString(2, start.id().value());
-                        basket.setString(3, codec.basket(start).toString());
+                        var row = projection.basketRow(++basketPosition, start);
+                        basket.setLong(1, row.position());
+                        basket.setString(2, row.bid());
+                        basket.setString(3, row.metadata());
                         basket.executeUpdate();
-                        projection.startBasket(start);
                     }
                     case ObjectEvent occurrence -> {
                         if (mode == ImportMode.STRICT) requireUsable(occurrence.object().data());
-                        insertObject(object, ++objectPosition, basketPosition, occurrence);
+                        var row = projection.objectRow(++objectPosition, basketPosition, occurrence);
+                        object.beginRow().append(row.position()).append(row.basketPosition()).append(row.type())
+                                .append(row.tid()).append(row.oid()).append(row.identity()).append(row.consistency())
+                                .append(row.fields()).endRow();
                         projection.project(objectPosition, occurrence.object().data());
                         if (objectPosition % 256 == 0) {
                             object.flush();
@@ -426,27 +412,6 @@ public final class DuckDbStore implements AutoCloseable {
     /** The committed FULL profile, or empty before import or for a neutral reader. Export always uses this same encoding. */
     public Optional<XtfEncoding> encoding() throws SQLException {
         return header(connection).flatMap(codec::verify);
-    }
-
-    private void insertObject(DuckDBAppender object, long position, long basketPosition, ObjectEvent occurrence)
-            throws SQLException {
-        if (occurrence.operation().isPresent()) {
-            throw new IllegalArgumentException("The store does not support incremental object operations");
-        }
-        var value = occurrence.object();
-        var identity = value.identity();
-        var fields = codec.fields(value.data());
-        object.beginRow()
-                .append(position)
-                .append(basketPosition)
-                .append(codec.objectName(value.type()))
-                .append(identity.tid().map(ObjectKey::value).orElse(null))
-                .append(identity.oid().map(ObjectKey::value).orElse(null))
-                .append(codec.identity(identity).toString())
-                .append(occurrence.consistency().name())
-                .append(fields.toString())
-                .endRow();
-
     }
 
     /** Returns whether the file contains a committed transfer, including one with no baskets. */

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Bibliothek">
+  <i:headersection>
+    <i:models><i:model>Bibliothek</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Leser i:tid="o1"><Vorname>Anna</Vorname></Leser>
+      <Leser i:tid="o2"><Vorname>Leo</Vorname></Leser>
+      <Leser i:tid="o3"><Vorname>Mia</Vorname></Leser>
+      <Buch i:tid="o4"><Titel>Heidi</Titel><ausgeliehenAn i:ref="o1"/></Buch>
+      <Buch i:tid="o5"><Titel>Die Schatzinsel</Titel><ausgeliehenAn i:ref="o2"/></Buch>
+      <Buch i:tid="o6"><Titel>Der kleine Prinz</Titel><ausgeliehenAn i:ref="o1"/></Buch>
+    </Daten>
+  </i:datasection>
+</i:transfer>

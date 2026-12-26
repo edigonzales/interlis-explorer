@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = 'guru.interlis'
-    version = '0.1.0-SNAPSHOT'
+    version = providers.gradleProperty('explorerVersion').get()
 }
 
 ext.buildRevision = providers.exec {
@@ -16,7 +16,7 @@ ext.buildRevision = providers.exec {
 }.standardOutput.asText.map { it.trim() ?: 'unknown' }
 
 def revision = rootProject.ext.buildRevision
-configure([project(':interlis-explorer'), project(':interlis-explorer-gui')]) {
+configure([project(':interlis-explorer-projection'), project(':interlis-explorer'), project(':interlis-explorer-gui')]) {
     apply plugin: 'java-library'
     apply plugin: 'org.gradlex.java-module-testing'
     apply from: rootProject.file('gradle/java-conventions.gradle')

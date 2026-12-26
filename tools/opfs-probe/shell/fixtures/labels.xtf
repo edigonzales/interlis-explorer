@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TRANSFER xmlns="http://www.interlis.ch/INTERLIS2.3">
+  <HEADERSECTION VERSION="2.3" SENDER="Explorer AP7">
+    <MODELS>
+      <MODEL NAME="Labels" VERSION="1" URI="https://example.invalid/labels"/>
+    </MODELS>
+  </HEADERSECTION>
+  <DATASECTION>
+    <Labels.Data BID="b1">
+      <Labels.Data.Item TID="i1"><title>Grüezi</title></Labels.Data.Item>
+    </Labels.Data>
+  </DATASECTION>
+</TRANSFER>

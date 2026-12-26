@@ -8,6 +8,7 @@ module guru.interlis.explorer {
     requires guru.interlis.workspace;
     requires guru.interlis.xtf;
     requires com.google.gson;
+    requires guru.interlis.explorer.projection;
     requires duckdb.jdbc;
 
     exports guru.interlis.explorer;

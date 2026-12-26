@@ -10,7 +10,6 @@ import guru.interlis.transfer.ObjectDescriptor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
 
 import static guru.interlis.explorer.IqlSql.quote;
 import static guru.interlis.explorer.IqlSql.typeNames;
@@ -35,7 +34,7 @@ final class IqlProfiles {
     }
 
     static Relation enumeration(IqlModel model, ObjectDescriptor owner, IqlModel.Attribute field, Relation base) {
-        var slots = new StringJoiner(", ");
+        var slots = new IqlJoiner(", ");
         for (var type : model.descendants(owner)) {
             slots.add("(" + quote(IqlSql.name(type)) + ", " + slot(model, type, field.slot()) + ")");
         }
@@ -61,9 +60,9 @@ final class IqlProfiles {
 
     static Relation attributes(IqlModel model, ObjectDescriptor owner, List<AttributeSlot> attributes,
                                Relation base, CancellationToken cancellation) {
-        var slots = new StringJoiner(", ");
+        var slots = new IqlJoiner(", ");
         var types = model.descendants(owner);
-        var references = new StringJoiner(" ");
+        var references = new IqlJoiner(" ");
         var containers = new java.util.LinkedHashSet<String>();
         boolean geometry = false, scalar = false;
         var scalarIds = new ArrayList<String>();
@@ -88,7 +87,7 @@ final class IqlProfiles {
                         + ", " + quote(kind) + ")");
             }
         }
-        var values = new StringJoiner(" UNION ALL ");
+        var values = new IqlJoiner(" UNION ALL ");
         // Each projection reports only present occurrences. Explicit errors take
         // precedence over secondary errors such as an unavailable native geometry.
         if (scalar) values.add("""

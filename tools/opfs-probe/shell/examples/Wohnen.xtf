@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Wohnen">
+  <i:headersection>
+    <i:models><i:model>Wohnen</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Haus i:tid="o1"><Adresse>Dorfstrasse 8</Adresse><Wohnungen><Wohnung><Zimmer>2</Zimmer></Wohnung></Wohnungen><Wohnungen><Wohnung><Zimmer>3</Zimmer></Wohnung></Wohnungen><Wohnungen><Wohnung><Zimmer>4</Zimmer></Wohnung></Wohnungen></Haus>
+      <Haus i:tid="o2"><Adresse>Aareweg 5</Adresse><Wohnungen><Wohnung><Zimmer>5</Zimmer></Wohnung></Wohnungen><Wohnungen><Wohnung><Zimmer>3</Zimmer></Wohnung></Wohnungen></Haus>
+    </Daten>
+  </i:datasection>
+</i:transfer>
