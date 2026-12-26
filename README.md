@@ -23,7 +23,7 @@ Die Anwendung findet [RelationsDemo.ili](testdata/reference/iox/ili24/RelationsD
 Führe im IQL-Editor diese Abfrage aus.
 
 ```sql
-SELECT i->title FROM RelationsDemo.Data.Item i ORDER BY i->title
+SELECT i->title FROM RelationsDemo.Data.Item i ORDER BY i->title;
 ```
 
 Die zwei Zeilen enthalten `Item with an unresolved reference` und

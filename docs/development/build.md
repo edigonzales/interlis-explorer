@@ -132,7 +132,7 @@ Der AP6-Build erzeugt jetzt das IQL-Terminal. Beide benachbarten
 Composite Builds sind nötig. Bei abweichendem Node im Gradle-Daemon
 `-PnodeExecutable=/absoluter/pfad/zu/node` für Node 24.22.0 setzen.
 Nach Änderungen am Sprachkern zuerst das XTF-Wasm-Modul neu bauen.
-Die [Prüfbefehle](../../tools/opfs-probe/README.md#iql-2-im-terminal)
+Die [Prüfbefehle](../../tools/opfs-probe/README.md#iql-im-terminal)
 trennen lokale Beispiele, Live-Mirror, Last und SQL-Regressionen.
 
 Für den direkten [Vergleich mit der JVM](web-shell-iql.md#direktvergleich-mit-der-jvm)

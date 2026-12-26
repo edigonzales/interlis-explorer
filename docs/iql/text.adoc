@@ -1,0 +1,28 @@
+[[text]]
+== Text und Zeitwerte
+
+`INTERLIS.len(text)` und `INTERLIS.lenM(mtext)` zählen die Zeichen mit
+Kombinationsklasse 0 nach kanonischer Zerlegung (Unicode 17). So zählen
+«é» und «é» jeweils als ein Zeichen. `INTERLIS.trim` und `INTERLIS.trimM`
+entfernen ausschliesslich äussere Leerzeichen U+0020. Texte ohne zählbares
+Zeichen und leere Ergebnisse sind undefiniert (NULL). Die Varianten mit M
+akzeptieren auch TEXT, die übrigen verlangen einzeiligen Text.
+
+Die Textsuche vergleicht Zeichenfolgen genau und unterscheidet Gross- und
+Kleinbuchstaben. Für INTERLIS-Daten
+des Typs XMLDate gilt das ISO-Kalenderformat wie `"2026-02-28"`.
+TIMEOFDAY bzw. XMLTime und DATETIME bzw. XMLDateTime sind lokale Werte
+ohne Zeitzone. Literale verwenden ISO-Schreibweise wie "09:08:07.125"
+oder "2024-02-29T09:08:07.125". Die Auflösung beträgt eine Millisekunde.
+Auch die kürzeren Transferformate von INTERLIS 2.3 sind lesbar. Bei
+ungültigen Datumsangaben bleiben der Zustand `INVALID` und die ursprüngliche
+Schreibweise erhalten. BETWEEN schliesst beide Grenzen ein und unterstützt Zahlen und
+alle drei Zeittypen. DATE extrahiert das Datum, YEAR, MONTH und DAY die
+entsprechende Zahl aus einem Datum oder Zeitstempel.
+
+`CONTAINS` sucht eine Teilzeichenfolge. `STARTS_WITH` beschränkt die
+Suche auf den Anfang. Das zweite Argument ist ein Textliteral oder Textparameter.
+
+Der Name «Linde» beginnt mit «Li» und hat fünf Zeichen.
+
+@example text

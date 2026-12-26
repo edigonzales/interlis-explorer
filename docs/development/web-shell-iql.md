@@ -1,7 +1,7 @@
-# IQL 2 im Webterminal
+# IQL im Webterminal
 
 Die [Buildanleitung](build.md#iql-terminal-ap816) beschreibt den lokalen
-Build. Die [Sprachreferenz](../usage/iql.md) gilt auch für den gemeinsamen
+Build. Die [Sprachreferenz](../iql/index.adoc) gilt auch für den gemeinsamen
 Binder der Web Shell. Als Einstieg über **Beispiele → Baumkataster** die
 beiden Abfragen ausführen lassen, dann am Prompt eingeben.
 

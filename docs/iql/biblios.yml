@@ -1,0 +1,44 @@
+site:
+  title: IQL – Sprachreferenz
+  default_language: de
+output:
+  dir: site
+  clean: true
+ui:
+  theme: default
+  show_version_badge: false
+  show_edit_link: false
+  show_source_link: false
+  syntax_highlighting: prism
+  sidebar_toc_depth: 2
+  content_toc: off
+  content_section_numbers: on
+  content_section_number_depth: 3
+content:
+  sources:
+    - id: iql
+      display_name: IQL
+      url: "@repo@"
+      branches:
+        - name: "@branch@"
+      start_path: build/iql/book
+      render_mode: single_page
+      master_file: index.adoc
+      sidebar_toc_numbers: on
+pdf:
+  enabled: true
+  attributes:
+    lang: de
+    pdf-theme: ../../docs/iql/pdf/iql-theme.yml
+    pdf-fontsdir:
+      - ../../docs/iql/pdf/fonts
+      - GEM_FONTS_DIR
+    title-page: true
+    toc: true
+    toc-title: Inhaltsverzeichnis
+    toclevels: 2
+    sectnums: true
+    sectnumlevels: 3
+    chapter-signifier: false
+    source-highlighter: rouge
+    rouge-style: github

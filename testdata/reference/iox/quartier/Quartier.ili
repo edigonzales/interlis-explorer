@@ -1,0 +1,44 @@
+INTERLIS 2.4;
+MODEL Quartier (de) AT "https://example.org/quartier" VERSION "1" =
+  XMLNS "urn:quartier";
+  DOMAIN
+    !!@CRS=EPSG:2056
+    Lage = COORD 2400000.00..2900000.00, 1000000.00..1400000.00;
+  STRUCTURE Adresse =
+    Strasse : TEXT*40;
+    Nummer : TEXT*8;
+  END Adresse;
+  TOPIC Bestand =
+    CLASS Grundstueck =
+      Nummer : TEXT*10;
+      Grenze : SURFACE WITH (STRAIGHTS) VERTEX Lage WITHOUT OVERLAPS > 0.01;
+      Fussweg : POLYLINE WITH (STRAIGHTS) VERTEX Lage;
+    END Grundstueck;
+    CLASS Person =
+      Name : TEXT*40;
+    END Person;
+    ASSOCIATION Eigentum (OID) =
+      Parzellen -- {0..*} Grundstueck;
+      Eigentuemer -- {0..*} Person;
+      Prozent : 1..100;
+    END Eigentum;
+    CLASS Gebaeude =
+      Name : TEXT*40;
+      Baujahr : 1800..2100;
+      Hoehe : 0.0..100.0 [INTERLIS.m];
+      Zustand : (neu, genutzt (gut, sanieren), leer);
+      Arbeiten : LIST {0..*} OF 1800..2100;
+      Standort : Lage;
+    END Gebaeude;
+    CLASS Wohnhaus EXTENDS Gebaeude =
+      Wohnungen : 1..100;
+    END Wohnhaus;
+    CLASS Eingang =
+      Anschrift : Adresse;
+    END Eingang;
+    ASSOCIATION Zugang =
+      Haus -- {1} Gebaeude;
+      Eingaenge -- {0..*} Eingang;
+    END Zugang;
+  END Bestand;
+END Quartier.

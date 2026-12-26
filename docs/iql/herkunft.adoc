@@ -1,0 +1,33 @@
+[[herkunft]]
+== Herkunft der Abfrageergebnisse
+
+Im Explorer lässt sich von einer Ergebniszeile zum zugehörigen Objekt in der
+Lieferung wechseln. Bei einem einzelnen Wert kann man zusätzlich nachsehen,
+aus welchem Attribut er stammt. Zeile und Wert können zu verschiedenen
+Objekten gehören.
+
+Das xref:bsp-links[Beispiel mit LEFT EXPAND] zeigt den Unterschied.
+Für das Wohnhaus Hof gibt es zwei Zeilen, eine für jeden Eingang.
+Die zweite dieser Zeilen führt zum Eingang `e3`. Der Name «Hof» stammt
+in beiden Zeilen vom Gebäude `g3`.
+
+Für die Scheune ist kein Eingang erfasst. Die Zeile führt deshalb zum Gebäude
+`g1`. Der Name stammt aus dessen Attribut `Name`. In der Spalte für den
+Eingang steht `NULL`. Für diese Zelle gibt es keinen Eingang, zu dem man
+wechseln könnte.
+
+=== Grenzen der Rückverfolgung
+
+Ein Alias ändert die Herkunft eines direkt gelesenen Attributs nicht.
+Ein berechneter Wert wie das xref:bsp-rechnung[Alter eines Gebäudes] hat
+dagegen kein eigenes Attribut in der Lieferung. Das Gebäude bleibt über die
+Zeile erreichbar.
+
+Bei einer xref:bsp-gruppen[Gruppierung] oder bei `DISTINCT` können mehrere
+Objekte zu einer Ergebniszeile beitragen. Der Explorer ordnet einer solchen
+Zeile und ihren Werten kein einzelnes Objekt zu. Auch Modellübersichten
+verweisen auf keine Objekte der Lieferung.
+
+Die Rückverfolgung ist eine zusätzliche Funktion des Explorers. Die
+SDK-Dokumentation beschreibt die Regeln für Zeilen und Zellen im Abschnitt
+«Herkunft der Abfrageergebnisse».

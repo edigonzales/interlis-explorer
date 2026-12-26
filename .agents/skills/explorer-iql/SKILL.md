@@ -3,7 +3,8 @@ name: explorer-iql
 description: Ändert und prüft IQL, Autovervollständigung, XTF-Import und Objektherkunft im INTERLIS Object Explorer.
 ---
 
-Lies [IQL](../../../docs/usage/iql.md) und den [Vertrag](../../../docs/contracts/explorer.md)
+Lies [Sprachreferenz](../../../docs/iql/index.adoc), [EBNF](../../../docs/iql/iql.ebnf)
+und den [Vertrag](../../../docs/contracts/explorer.md)
 zum betroffenen Ausdruck. Verwende dieselbe Modellauflösung für Bindung,
 Vorschläge und Ausführung. Verfolge einen konkreten Wert vom `TransferPlan`
 über den Store bis zum Cursor. Prüfe Typ, Wertzustand und Herkunft unabhängig
@@ -19,4 +20,4 @@ passende Methoden oder Klassen, beispielsweise:
 
 Teste bei geänderten Ressourcenpfaden auch Abbruch und eine zweite Sitzung.
 Prüfe bei geänderten Ergebnisspalten das Swing-Raster und den DBeaver-Adapter.
-Ergänze für eine neue Sprachform die Sprachreferenz mit ausführbarem Beispiel.
+Ergänze für eine neue Sprachform die Sprachreferenz mit einem [geprüften Quartierbeispiel](../../../docs/development/iql.md).

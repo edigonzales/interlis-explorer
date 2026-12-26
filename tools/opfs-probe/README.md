@@ -168,7 +168,7 @@ Testserver sind nur lokal erreichbar. Pro Gigabyte-Lauf mehrere GiB
 freien Platz für Quelldatei, Datenbank, Schreibprotokoll und temporäre
 Dateien einplanen. Für Zeitvergleiche die Tests einzeln ausführen.
 
-## IQL 2 im Terminal
+## IQL im Terminal
 
 [Build mit dem benachbarten interlis-web-Checkout](../../docs/development/build.md#web-shell-ap6).
 Mit `npm start` starten und unter **Beispiele** etwa **Schulen und Gemeinden**

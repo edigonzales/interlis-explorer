@@ -1,0 +1,97 @@
+extends: default
+font:
+  catalog:
+    merge: true
+    Source Serif 4:
+      normal: SourceSerif4-Regular.ttf
+      bold: SourceSerif4-Bold.ttf
+      italic: SourceSerif4-It.ttf
+      bold_italic: SourceSerif4-BoldIt.ttf
+    Source Sans 3:
+      normal: SourceSans3-Regular.ttf
+      bold: SourceSans3-Semibold.ttf
+      italic: SourceSans3-It.ttf
+      bold_italic: SourceSans3-SemiboldIt.ttf
+    DotMatrix Mono:
+      normal: DotMatrixMono-Regular.ttf
+      bold: DotMatrixMono-Bold.ttf
+      italic: DotMatrixMono-Italic.ttf
+      bold_italic: DotMatrixMono-BoldItalic.ttf
+page:
+  size: A4
+  layout: portrait
+  margin: [0.75in, 1in, 0.75in, 1in]
+base:
+  font-family: Source Serif 4
+  font-size: 10.5
+  font-color: '000000'
+  # Prawn adds (line-height - 1) em to the 1.371 em font box.
+  line-height: 0.962333
+  align: justify
+title-page:
+  align: left
+  title:
+    font-family: Source Sans 3
+    font-style: bold
+    font-size: 26
+    font-color: '000000'
+  revision:
+    font-family: Source Sans 3
+    font-style: normal
+    font-size: 12
+    font-color: '434950'
+    delimiter: "\n"
+    margin-top: 12
+toc:
+  indent: 20
+  line-height: 1.05
+  dot-leader:
+    font-color: '000000'
+heading:
+  font-family: Source Sans 3
+  font-style: bold
+  font-color: '000000'
+  h1-font-size: 18
+  h2-font-size: 16
+  h3-font-size: 13
+  h4-font-size: 12
+  h5-font-size: 11
+  h6-font-size: 10.5
+  line-height: 1.2
+  margin-bottom: 3
+caption:
+  font-family: Source Sans 3
+  font-style: bold
+  font-size: 9
+  font-color: '555555'
+  align: center
+footnotes:
+  font-family: Source Sans 3
+  font-size: 8.5
+codespan:
+  font-family: DotMatrix Mono
+  font-color: '000000'
+  font-size: 8
+code:
+  font-family: DotMatrix Mono
+  font-color: '000000'
+  font-size: 8
+link:
+  font-color: '4C8FBA'
+list:
+  indent: 15.75
+image:
+  align: center
+footer:
+  font-family: Source Sans 3
+  font-size: 8
+  font-color: '000000'
+  height: 0.75in
+  line-height: 1
+  border-width: 0
+  recto:
+    right:
+      content: '{section-or-chapter-title} | {page-number}'
+  verso:
+    left:
+      content: '{page-number} | {section-or-chapter-title}'

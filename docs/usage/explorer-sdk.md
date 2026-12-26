@@ -108,7 +108,7 @@ try (var store = DuckDbStore.openReadOnly(file, plan);
      var result = store.query("""
              SELECT TID(i) AS id, i->count
              FROM Item i WHERE i->count > :minimum
-             ORDER BY i->count
+             ORDER BY i->count;
              """, options, cancellation)) {
     var columns = result.columns();
     while (result.next()) {
@@ -176,6 +176,31 @@ try (var store = DuckDbStore.openReadOnly(file, plan);
   Technische JDBC-Fehler bleiben `SQLException`. Verwende einen Store und
   einen Cursor jeweils von einem Aufrufer aus.
 
+## Herkunft der Abfrageergebnisse
+
+Die [Sprachreferenz](../iql/herkunft.adoc) erläutert die Rückverfolgung
+am Quartier. Für `QueryCursor` gelten die folgenden Regeln. Zeile und Zelle
+sind unabhängig. Bei eingebetteten Werten bezeichnet `valuePath()` den
+Pfad im konkreten Objekt der Lieferung.
+
+| Abfrage | Zeile mit `occurrence()` | Zelle mit `occurrence(i)` |
+|---|---|---|
+| Direkter Objektpfad | Ausgangsobjekt | Tatsächlich gelesenes Feld, auch am Ziel einer Rolle |
+| `EXPAND` mit Treffer | Ausgewähltes Vorkommen | Vorkommen des jeweiligen Pfads |
+| `LEFT EXPAND` ohne Treffer | Ausgangsobjekt | Herkunft der vorhandenen Felder bleibt erhalten. Für das fehlende Element gibt es keine Quelle. |
+| Gruppierung oder `DISTINCT` | Keine einzelne Quelle | Keine einzelne Quelle |
+| Modellkatalog | Keine Quelle in der Lieferung | Keine Quelle in der Lieferung |
+
+Bei einer direkten Abfrage einer Assoziation lässt sich die Zeile selbst
+nicht als Inspektionsziel verwenden. Prüfe die Zellen einzeln. Mehrere
+Links zum selben Ziel bleiben über ihre Vorkommen unterscheidbar. Der
+Elementfilter einer Liste ändert die ursprüngliche Position nicht.
+
+Bei navigierbaren Abfragen behält ein Alias eines direkten Pfads dessen
+Herkunft. Für eine Koordinatenachse liefert `sourceValue(i)` die gesamte
+Originalkoordinate. Berechnete Skalare, Fallunterscheidungen und
+Gruppenaggregate haben keine eigene Zellherkunft.
+
 ## Navigation, Prüfung und Export
 
 ```java
@@ -229,7 +254,7 @@ Ihr truncated-Flag betrifft allein die Zeilenzahl. Sie unterstützt IQL und
 eine einzelne lesende native SQL-Abfrage.
 
 Weitere Einzelheiten stehen im [Architekturvertrag](../contracts/explorer.md)
-und der [IQL-Referenz](iql.md).
+und der [IQL-Referenz](../iql/index.adoc).
 
 ## Korrekturen anbieten
 
@@ -254,7 +279,7 @@ Text mit denselben Parametern erneut. Es können weitere Fehler vorliegen.
 
 ## Hierarchie abfragen
 
-Für `SELECT ENUM_LEVEL(art, :level), ENUM_DEPTH(art) FROM Item` bindet
+Für `SELECT ENUM_LEVEL(art, :level), ENUM_DEPTH(art) FROM Item;` bindet
 `QueryOptions.defaults().withParameters(Map.of("level", 2))` die zweite
 Ebene. Lies den Pfad mit `getString(0)` und die Tiefe mit `getDecimal(1)`.
 Beide können bei fehlendem Eingangswert null sein.
@@ -267,14 +292,14 @@ des übertragenen Wertes kann die Abfrage zusätzlich `art` auswählen.
 ## Modellkontext
 
 Übergib den Kontext im Abfragetext, beispielsweise
-`USING Reference24.Data SELECT count FROM Item`. Das gilt für
+`USING Reference24.Data SELECT count FROM Item;`. Das gilt für
 `Iql.compile`, `Iql.complete` und `store.query`. Der Kontext endet
 mit der Anweisung und beeinflusst keine weitere Abfrage.
 
 ## Modellübersichten lesen
 
 ```java
-try (var rows = store.query("SHOW MODELS", QueryOptions.defaults(), cancellation)) {
+try (var rows = store.query("SHOW MODELS;", QueryOptions.defaults(), cancellation)) {
     while (rows.next()) {
         String model = rows.getString(0);
         boolean root = rows.getBoolean(3);
@@ -289,9 +314,9 @@ Transferwertquelle. Für nicht anwendbare Informationen gilt State.NULL.
 Die Zeilengrenze von QueryOptions und die Kürzungsanzeige funktionieren
 wie für SELECT.
 
-Bei `DESCRIBE Grundstueck` stehen Name, Art, Typanzeige und Kardinalität
+Bei `DESCRIBE Grundstueck;` stehen Name, Art, Typanzeige und Kardinalität
 in den Spalten 0 bis 3. Nutze für Entscheidungen über die Navigation die
-typisierten Spalten von `SHOW RELATIONSHIPS Grundstueck`, insbesondere
+typisierten Spalten von `SHOW RELATIONSHIPS Grundstueck;`, insbesondere
 `getBoolean(6)` für multiple und `getBoolean(10)` für navigable.
 `getBoolean(8)` für embedded kann bei Referenzattributen null sein.
 
@@ -300,7 +325,7 @@ Die Modellposition eines Aufzählungswerts kannst du direkt mit
 Kategorie liefert `getDecimal(5)` den Wert `null`.
 
 ```java
-try (var rows = store.query("SHOW ENUM Bodenbedeckungsart", QueryOptions.defaults(), cancellation)) {
+try (var rows = store.query("SHOW ENUM Bodenbedeckungsart;", QueryOptions.defaults(), cancellation)) {
     while (rows.next()) {
         String path = rows.getString(0);
         var depth = rows.getDecimal(1);
@@ -310,9 +335,8 @@ try (var rows = store.query("SHOW ENUM Bodenbedeckungsart", QueryOptions.default
 }
 ```
 
-## IQL 2 in Java verwenden
+## IQL in Java verwenden
 
-Für vorhandene Abfragetexte gilt die [Migration auf IQL 2](iql.md#migration-auf-iql-2).
 Parameter bleiben Java-Werte. Übergib Texte ohne IQL-Anführungszeichen,
 Wahrheitswerte als Boolean, Aufzählungen als `Iql.EnumValue` und Zahlen
 beispielsweise als BigDecimal. Die Einheit steht am Parameter im Ausdruck,
@@ -333,7 +357,7 @@ inspizierbare Objektidentität. Das folgende Beispiel verwendet Reference24.
 try (var result = store.query("""
         SELECT name, missing_count, minimum, maximum
         FROM (PROFILE Item)
-        WHERE missing_count > 0
+        WHERE missing_count > 0;
         """, QueryOptions.defaults(), cancellation)) {
     while (result.next()) {
         String attribute = result.getString(0);

@@ -286,8 +286,12 @@ small {
   margin: 1em 0;
   scroll-margin-top: 90px;
 }
+.help > a + a {
+  margin-top: 0;
+}
 .help > a {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   margin-top: 1em;
   color: var(--blue);
   text-underline-offset: 2px;

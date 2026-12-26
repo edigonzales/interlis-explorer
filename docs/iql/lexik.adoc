@@ -1,0 +1,64 @@
+[[lexik]]
+== Lexik und Datentypen
+
+Eckige Klammern markieren optionale Teile, geschweifte Klammern Wiederholungen.
+Schlüsselwörter sind unabhängig von Gross- und Kleinschreibung. Der
+Pfadschritt `PARENT` ist nur in Grossbuchstaben gültig.
+Modellnamen, Attribute, Rollen, Aliase und Parameternamen müssen exakt stimmen.
+
+Die lexikalischen Regeln der EBNF beziehen sich auf folgende Token.
+
+* `?identifier?` beginnt mit einem Buchstaben oder Unterstrich. Danach sind auch Ziffern erlaubt. Der Scanner prüft die Zeichen mit den Java-Prädikaten für Buchstaben und Ziffern auf UTF-16-Codeeinheiten.
+* `?digits?` ist eine nichtleere Folge der Ziffern 0 bis 9.
+* `?decimal?` besteht aus Ziffern mit optionalem Dezimalpunkt oder beginnt mit einem Punkt vor den Ziffern. Mindestens eine Ziffer ist nötig. Optional folgt `e` oder `E`, ein optionales Vorzeichen und eine Ziffernfolge. Das Vorzeichen vor der Zahl ist ein eigenes Token.
+* `?string?` ist ein Text zwischen doppelten Anführungszeichen ohne direkten Zeilenumbruch. Die Escape-Regeln stehen unten.
+
+Leerraum trennt Token. Ein Kommentar mit `!!` endet am Zeilenende.
+Ein Blockkommentar beginnt mit `+/*+` und endet beim ersten `+*/+`. Kommentare zählen nicht zum Tokenlimit.
+
+`+#true+` und `+#false+` sind boolesche Literale und werden kleingeschrieben. Andere Pfade nach `+#+` bezeichnen
+Aufzählungswerte. Ein vorangestelltes `>` kennzeichnet einen Klassenwert.
+
+@rule literal
+
+In WHERE, HAVING und Elementfiltern muss das Ergebnis boolesch sein. Doppelte Anführungszeichen begrenzen Text. Zulässige Escape-Sequenzen sind `\"`, `\\` und `\uXXXX`. Zahlen verwenden den
+Dezimalpunkt und optional einen Exponenten mit `e` oder `E`.
+Parameter stehen auch anstelle
+von Text- und Zahlenliteralen in Funktionen. Namen und LIMIT sind statisch.
+LIMIT ist ganzzahlig von 0 bis 2’147’483’647. Pro Abfrage gelten maximal
+32’768 UTF-16-Codeeinheiten, 1’024 Tokens, 16 Pfadsegmente und 16
+Verschachtelungsebenen in Bedingungen und Rechenausdrücken. Pro Ebene
+sind höchstens 16 aufeinanderfolgende Rechenoperationen je Prioritätsstufe zulässig.
+
+Parameter beginnen mit einem Doppelpunkt. Jeder Name muss bei der Ausführung
+an einen unterstützten Wert gebunden sein. Dazu gehören Text, ganze und exakte
+dezimale Zahlen, Wahrheitswerte, Aufzählungswerte, Daten, lokale Zeiten und
+lokale Zeitstempel. Ein Parameter ersetzt einen Wert, keinen Modellnamen.
+
+Typ und Kardinalität eines Pfades folgen dem Modell. Skalare umfassen Text,
+Zahl, Wahrheitswert, Aufzählung und Zeittypen. Objekt- und Strukturwerte
+behalten ihren jeweiligen Modelltyp. Koordinaten und Geometrien haben
+zusätzliche Regeln für Achsen und Projektion. Ein unbekannter Wahrheitswert
+ist von einem fehlenden Transferattribut zu unterscheiden.
+
+=== Fehlerhafte Gleichheitsprüfung
+
+@example fehler
+
+=== Diagnosen
+
+Ist die Schreibweise falsch oder lässt sich ein Name nicht zuordnen,
+meldet der Explorer den ersten Fehler. Es entsteht keine Ergebniszeile. Die
+Quellspanne im SDK beginnt beim ersten betroffenen UTF-16-Codeelement
+und endet unmittelbar nach dem letzten.
+
+[options="header"]
+|===
+|Code |Anlass
+|SYNTAX |Unzulässige Tokenfolge oder ungültiges Literal
+|BINDING |Name, Typ oder Kardinalität passt nicht zum Kontext
+|PARAMETER |Parameter fehlt oder der Werttyp wird nicht unterstützt
+|LIMIT |Grenze für Länge, Token oder Verschachtelung überschritten
+|PRECISION |Die erforderliche Zahlengenauigkeit ist nicht darstellbar
+|SPATIAL |Eine räumliche Operation kann nicht ausgeführt werden
+|===

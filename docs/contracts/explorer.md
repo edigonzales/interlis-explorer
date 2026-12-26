@@ -4,7 +4,7 @@ Der Explorer bindet eine lokale DuckDB-Datei an einen unveränderlichen
 `TransferPlan`. Die Anwendung kann Plan und Reader liefern oder den
 gemeinsamen Host für eine lokale XTF-Datei verwenden. Die
 [Java-Anleitung](../usage/explorer-sdk.md) beschreibt den Lebenszyklus,
-die [Sprachreferenz](../usage/iql.md) die Abfragesemantik.
+die [Sprachreferenz](../iql/index.adoc) die Abfragesemantik.
 
 ## Modulgrenzen
 
@@ -381,7 +381,7 @@ Gebundene Ausdrücke vergleichen Deklarationsidentitäten. Verschiedene
 Schreibweisen derselben Deklaration können damit denselben Filter oder
 Gruppierungsschlüssel bezeichnen. Diagnosen und Ersetzungen verwenden
 die ursprünglichen UTF-16-Bereiche. Die Ergänzung um `Topic.Name` ist
-additiv. IQL 2, Java-Signaturen, Diagnosecodes und Projektionsversion 4
+additiv. IQL, Java-Signaturen, Diagnosecodes und Projektionsversion 4
 bleiben unverändert. Die Auflösung benötigt keine weiteren Speicherdaten.
 
 ## Modellübersichten
@@ -417,10 +417,12 @@ Der Katalog serialisiert höchstens die angeforderte Anzahl Zeilen
 und eine weitere Zeile zur Kürzungserkennung. Das Speicherformat und
 die Projektionsversion 4 bleiben unverändert.
 
-## IQL 2
+## IQL
 
-Die [Sprachreferenz](../usage/iql.md) definiert die inkompatible
-Ausdruckssyntax ab IQL 2. Gespeicherte IQL-Texte müssen migriert werden.
+Die [Sprachreferenz](../iql/index.adoc) definiert die Ausdruckssyntax.
+Die interne Vertragsversion 2 kennzeichnet den inkompatiblen Syntaxwechsel.
+Die [SDK-Dokumentation](../usage/explorer-sdk.md#herkunft-der-abfrageergebnisse)
+beschreibt die Herkunft von Zeilen und Zellen.
 Die Java-Schnittstellen, Projektionen der Version 4 und das native SQL
 bleiben beim Sprachwechsel unverändert.
 
@@ -433,7 +435,7 @@ Katalogzeilen und berechnete Zellen haben keine künstliche Transferherkunft.
 
 Die inkompatible Änderung betrifft ausschliesslich die IQL-Sprache.
 Es gibt keine neue veröffentlichte Java-, Compiler-, Transfer- oder
-Validatorvertragsversion. IQL 2 verwendet die Modellsemantik des
+Validatorvertragsversion. IQL verwendet die Modellsemantik des
 übergebenen Plans für INTERLIS 2.3 und 2.4.
 
 Der Binder verweist bei Aliasen auf den bereits typisierten Ausdruck.
@@ -448,7 +450,7 @@ Ergebnisskala von 18. Division durch null liefert NULL.
 Die Aliasauflösung erhält den gebundenen Pfad für Operationen mit
 Transferherkunft. Wertfunktionen prüfen den effektiven Ergebnistyp.
 Elementfilter und unabhängige Quellen behalten ihren eigenen Namensraum.
-Die Erweiterung betrifft IQL 2 und lässt die veröffentlichten Java-Verträge
+Die Erweiterung betrifft IQL und lässt die veröffentlichten Java-Verträge
 und die Projektionsversion 4 unverändert.
 
 EXISTS und ALL binden Auswahl und anschliessende WHERE-Prüfung
@@ -500,7 +502,7 @@ unabhängig. Bei vorhandenen Elementen beziehen sich `occurrence(column)` und
 `sourceValue(column)` direkter Originalwerte auf den erreichten Besitzerpfad.
 Die Navigation erfordert keine zusätzliche Abfrage pro Zeile.
 
-Die Erweiterungen sind additiv in IQL 2. Öffentliche Java-Signaturen,
+Die Erweiterungen sind additiv in IQL. Öffentliche Java-Signaturen,
 Diagnosecodes, Compilerregeln, Store-Format und Projektionsversion 4
 bleiben unverändert.
 
@@ -540,10 +542,12 @@ Paare einschliesslich Mehrfachvorkommen. Zwei Grundstücke hatten mehrere
 Liegenschaften. Kein Rollenende war unaufgelöst.
 
 ```sql
-SELECT Grundstueck, Liegenschaft FROM GrundstueckLiegenschaft
+SELECT Grundstueck, Liegenschaft FROM GrundstueckLiegenschaft;
+```
 
+```sql
 SELECT TID(g), TID(l) FROM Grundstueck g
-EXPAND g->Liegenschaft AS l VIA GrundstueckLiegenschaft AS link
+EXPAND g->Liegenschaft AS l VIA GrundstueckLiegenschaft AS link;
 ```
 
 Eine Gegenprobe mit zwei Review-Links desselben Besitzers, davon einem
@@ -715,7 +719,7 @@ die ersten acht Hexzeichen in Klammern und bei lokalen Änderungen den Zusatz
 Der Kurz-SHA öffnet den Commit auf GitHub in einem neuen Tab. Das Linkziel
 verwendet den vollständigen SHA ohne den lokalen Zusatz.
 
-Die Standardoberfläche spricht IQL 2. Die SQL-Oberfläche von AP6 ist ein
+Die Standardoberfläche spricht IQL. Die SQL-Oberfläche von AP6 ist ein
 separater Regressionstest unter shell/ap7. Der interne Zugriff über
 `query(sql)` bleibt für Speicherproben verfügbar.
 
@@ -744,8 +748,9 @@ separater Regressionstest unter shell/ap7. Der interne Zugriff über
   `.help`, `.history`, `.open` und `.datasets` laufen direkt mit Enter.
   Die Hilfe zeigt alle acht Shell-Befehle und eine modellunabhängige
   IQL-Kurzreferenz. Platzhalter wie `<Klasse>` sind samt Klammern zu ersetzen.
-  Ein Semikolon kennzeichnet vollständige Abfragen. Der Link am Ende der
-  Hilfe öffnet die IQL-Sprachreferenz auf GitHub in einem neuen Tab.
+  Ein Semikolon kennzeichnet vollständige Abfragen. Die beiden Links am Ende
+  der Hilfe öffnen die Praxisanleitung und die AsciiDoc-Quellen der
+  IQL-Sprachreferenz auf GitHub jeweils in einem neuen Tab.
 
 Der Browserhost kann `execute(text, bindings)` mit benannten Parametern
 aufrufen. Namen haben keinen Doppelpunkt. Strings, Boolean, BigInt und

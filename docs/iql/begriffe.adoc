@@ -1,0 +1,25 @@
+[[begriffe]]
+== Vom INTERLIS-Modell zur IQL-Abfrage
+
+Wer das Modell kennt, kann bei einer Klasse, einer Rolle oder einem Datentyp
+ansetzen. Die letzte Spalte führt jeweils zur Abfrage und ihrem Ergebnis.
+
+[cols="3,6,3",options="header"]
+|===
+|Modellbegriff |Frage zum Quartier |Beispiel
+|Topic |Welche Wohnhäuser gibt es im Topic `Bestand`? |xref:bsp-kontext[USING]
+|Vererbung |Welche Gebäude gehören zur Unterklasse `Wohnhaus`? |xref:bsp-klasse[IS OF]
+|Basisklasse |Welche Gebäude sind direkte Instanzen von `Gebaeude`? |xref:bsp-nur[ONLY]
+|Rolle und Struktur |Zu welchem Haus und zu welcher Hausnummer gehört ein Eingang? |xref:bsp-adresse[Pfade]
+|Mehrwertige Rolle |Für welche Gebäude ist mehr als ein Eingang erfasst? |xref:bsp-menge[ELEMENT_COUNT]
+|Kardinalität |Wie bleibt ein Gebäude ohne erfassten Eingang im Ergebnis? |xref:bsp-links[LEFT EXPAND]
+|Assoziationsattribut |Welchen Anteil am Grundstück hat jede Person? |xref:bsp-anteile[VIA]
+|Assoziation |Wie gross ist die Summe aller Anteile? |xref:bsp-linksummen[Linkpfad]
+|LIST |An welcher Position steht jedes Sanierungsjahr? |xref:bsp-position[EXPAND mit AT]
+|Aufzählung |Auf welcher Ebene liegt `#genutzt.gut`? |xref:bsp-enum[ENUM_DEPTH]
+|Optionales Attribut |Bei welchem Gebäude fehlt die Höhe? |xref:bsp-zustand[STATE]
+|Einheit |Welche Gebäude sind höher als zehn Meter? |xref:bsp-einheit[Meter]
+|COORD |Welches Gebäude hat die Ostkoordinate 2600020? |xref:bsp-raum[Achse wählen]
+|SURFACE |Welcher Standort liegt im Innern von Grundstück 42? |xref:bsp-grundstueck[WITHIN]
+|SURFACE und POLYLINE |Wie gross ist die Fläche und wie lang ist der Fussweg? |xref:bsp-flaeche[AREA und LENGTH]
+|===

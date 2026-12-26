@@ -120,11 +120,16 @@ export function renderHelp() {
     heading('h3', title);
     block.append(rows(entries));
   }
-  const docs = document.createElement('a');
-  docs.href = 'https://github.com/edigonzales/interlis-explorer/blob/main/docs/usage/iql.md';
-  docs.target = '_blank';
-  docs.rel = 'noopener noreferrer';
-  docs.textContent = 'Vollständige IQL-Dokumentation auf GitHub ↗';
-  block.append(docs);
+  for (const [path, label] of [
+    ['blob/main/docs/usage/iql.md', 'IQL in der Praxis'],
+    ['tree/main/docs/iql', 'IQL-Sprachreferenz (AsciiDoc-Quellen)'],
+  ]) {
+    const link = document.createElement('a');
+    link.href = 'https://github.com/edigonzales/interlis-explorer/' + path;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = label + ' auf GitHub ↗';
+    block.append(link);
+  }
   return block;
 }

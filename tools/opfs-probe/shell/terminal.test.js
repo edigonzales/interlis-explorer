@@ -102,16 +102,22 @@ test('IQL terminal, automatic completion, history and object inspection', async 
   await page.setViewportSize({ width: 375, height: 700 });
   assert.ok(await help.evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.setViewportSize(original);
-  const docs = help.locator('a:last-child');
-  const url = 'https://github.com/edigonzales/interlis-explorer/blob/main/docs/usage/iql.md';
-  assert.equal(await docs.getAttribute('href'), url);
-  await browser.route(url, (route) => route.fulfill({ body: 'IQL' }));
-  const opened = page.waitForEvent('popup');
-  await docs.click();
-  const tab = await opened;
-  await tab.waitForURL(url);
-  assert.equal(await tab.evaluate(() => window.opener), null);
-  await tab.close();
+  assert.equal(await help.locator('a').count(), 2);
+  for (const [name, path] of [
+    ['IQL in der Praxis', 'blob/main/docs/usage/iql.md'],
+    ['IQL-Sprachreferenz (AsciiDoc-Quellen)', 'tree/main/docs/iql'],
+  ]) {
+    const docs = help.getByRole('link', { name });
+    const url = 'https://github.com/edigonzales/interlis-explorer/' + path;
+    assert.equal(await docs.getAttribute('href'), url);
+    await browser.route(url, (route) => route.fulfill({ body: 'IQL' }));
+    const opened = page.waitForEvent('popup');
+    await docs.click();
+    const tab = await opened;
+    await tab.waitForURL(url);
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    await tab.close();
+  }
   await example('Baumkataster');
   await enter('.help');
   assert.equal(await help.innerText(), reference);

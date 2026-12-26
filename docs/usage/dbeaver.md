@@ -189,7 +189,7 @@ der Option sind in bereits geöffneten IQL-Editoren sichtbar.
 
 Wähle eine offene INTERLIS-Verbindung. **Run IQL** oder **Ctrl+Enter**
 im Editor (auf macOS **⌘Enter**) führt den markierten Text aus. Ohne
-Markierung wird das ganze Dokument in der [IQL-Sprache](iql.md)
+Markierung wird das ganze Dokument in der [IQL-Sprache](../iql/index.adoc)
 ausgeführt. Bei einem IQL-Fehler markiert der Editor den betroffenen
 Abschnitt im Dokument und zeigt die Originalmeldung unter dem Raster.
 

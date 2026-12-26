@@ -1,0 +1,21 @@
+[[grammatik]]
+== Vollständige Grammatik
+
+Die Startregel heisst `statement`. Die Reihenfolge nebeneinanderstehender Symbole ist
+verbindlich. Runde Klammern gruppieren, der senkrechte Strich trennt Alternativen.
+Eckige Klammern kennzeichnen einen optionalen Teil. Ein Teil in geschweiften
+Klammern darf fehlen oder beliebig oft vorkommen.
+Doppelte Anführungszeichen kennzeichnen Terminals. Ein doppelter Backslash
+darin steht für einen einzelnen Backslash. Fragezeichen umschliessen die in der
+xref:lexik[Lexik] definierten Tokenklassen.
+
+Die EBNF beschreibt mögliche Tokenfolgen. Typabhängige Regeln gelten zusätzlich.
+Filter müssen einen Wahrheitswert liefern. Ein Positionsindex muss positiv
+sein und darf höchstens 1’024 Ziffern haben. Wie viele Werte ein Pfad
+liefern darf, hängt vom Kontext ab. Bei einem mehrdeutigen
+Selektor entscheidet die xref:sammlungen[Bindung am Element].
+Der Name nach dem Rückwärtsschrägstrich bezeichnet eine Rolle.
+
+Die Leserichtung der Diagramme verläuft von links nach rechts. Abgerundete Kästen
+stehen für Terminals, eckige für weitere Regeln. Ein Rückweg erlaubt
+Wiederholung. Der Text unter jedem Diagramm ist die verbindliche Produktion.
