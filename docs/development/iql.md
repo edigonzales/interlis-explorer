@@ -119,7 +119,10 @@ Operatoren und langen Pfaden.
    [Lexik und Datentypen](../iql/lexik.adoc).
 3. Im [JUnit-Test](../../interlis-explorer/src/test/java/guru/interlis/explorer/IqlHandbookTest.java)
    die Abfrage und ihre unabhängig bestimmten Sollzeilen angeben.
-   Fehlerbeispiele prüfen den Diagnosecode. Für die Herkunft Zeilen und
+   Übergib die Abfrage ohne Semikolon an `example`. Der Test prüft beide
+   Schreibweisen und übernimmt die Variante mit Semikolon ins Handbuch.
+   Gib bei Fehlerbeispielen das Semikolon direkt an und prüfe den
+   Diagnosecode. Für die Herkunft Zeilen und
    Zellen separat prüfen. Die [Quartierdaten](../../testdata/reference/iox/quartier/)
    sind die gemeinsame Eingabe.
 4. Den geprüften Fall mit einer einzelnen Zeile wie `@example links`

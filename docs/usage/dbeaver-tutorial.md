@@ -63,11 +63,12 @@ Wähle **Item (2)** und dann im Kontextmenü **Browse objects**.
 
 ![Die ausgewählte Klasse Item (2) unter RelationsDemo → Data](images/dbeaver/browse-objects.png)
 
-Der IQL-Editor öffnet diese Abfrage und führt sie unmittelbar aus:
+Der IQL-Editor führt die folgende Abfrage sofort aus. Das abschliessende
+Semikolon ist optional.
 
 ```sql
 SELECT *
-FROM RelationsDemo.Data.Item
+FROM RelationsDemo.Data.Item;
 ```
 
 ![IQL-Abfrage mit zwei Ergebniszeilen](images/dbeaver/iql-results.png)
@@ -111,11 +112,12 @@ als passender Vorschlag übrig.
 
 ![IQL-Vorschläge nach i->](images/dbeaver/iql-suggestions.png)
 
-Wähle `title` und bestätige mit **Enter**. Die vollständige Abfrage lautet:
+Wähle `title` und bestätige mit **Enter**. Ergänze am Ende der zweiten
+Zeile ein Semikolon.
 
 ```sql
 SELECT i->title
-FROM RelationsDemo.Data.Item i
+FROM RelationsDemo.Data.Item i;
 ```
 
 **Run IQL** zeigt die beiden Titel. Alternativ führt **Ctrl+Enter**

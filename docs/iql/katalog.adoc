@@ -93,14 +93,14 @@ Fällen wählt `IN #genutzt` einen ganzen Zweig aus.
 
 === Klassenstatistik
 
-`SHOW CLASSES WITH COUNTS` ergänzt `direct_count` für den exakten Typ
+`SHOW CLASSES WITH COUNTS;` ergänzt `direct_count` für den exakten Typ
 und `total_count` für alle Objekte einschliesslich Unterklassen. Beide
 Zähler sind bei leeren Klassen 0. USING begrenzt die sichtbaren Klassen.
 Die Zählung berücksichtigt weiterhin alle Unterklassen der Lieferung.
 
 === Datenprofile
 
-`PROFILE Gebaeude` liefert pro effektivem übertragbarem Attribut eine
+`PROFILE Gebaeude;` liefert pro effektivem übertragbarem Attribut eine
 Zeile in Modellreihenfolge. Geerbte Attribute sind enthalten. Rollen
 erscheinen in SHOW RELATIONSHIPS. Profile unterstützen Klassen und
 direkte Aufzählungsattribute.

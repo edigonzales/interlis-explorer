@@ -542,10 +542,12 @@ Paare einschliesslich Mehrfachvorkommen. Zwei Grundstücke hatten mehrere
 Liegenschaften. Kein Rollenende war unaufgelöst.
 
 ```sql
-SELECT Grundstueck, Liegenschaft FROM GrundstueckLiegenschaft
+SELECT Grundstueck, Liegenschaft FROM GrundstueckLiegenschaft;
+```
 
+```sql
 SELECT TID(g), TID(l) FROM Grundstueck g
-EXPAND g->Liegenschaft AS l VIA GrundstueckLiegenschaft AS link
+EXPAND g->Liegenschaft AS l VIA GrundstueckLiegenschaft AS link;
 ```
 
 Eine Gegenprobe mit zwei Review-Links desselben Besitzers, davon einem

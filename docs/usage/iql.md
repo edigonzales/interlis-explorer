@@ -15,16 +15,17 @@ Suche zuerst nach Gebäuden mit mehr als einem Eingang.
 ```sql
 SELECT Name, ELEMENT_COUNT(Eingaenge) AS Anzahl
 FROM Gebaeude
-WHERE ELEMENT_COUNT(Eingaenge) > 1
+WHERE ELEMENT_COUNT(Eingaenge) > 1;
 ```
 
-Im Raster steht der Hof mit zwei Eingängen. Entferne die WHERE-Zeile, um alle
-Gebäude zu sehen. Für die Scheune ist kein Eingang erfasst, für die Linde einer.
+Im Raster steht der Hof mit zwei Eingängen. Um alle Gebäude zu sehen, entferne
+die WHERE-Zeile und setze das optionale Semikolon hinter `Gebaeude`.
+Für die Scheune ist kein Eingang erfasst, für die Linde einer.
 
 ## Ein unbekanntes Modell erkunden
 
-Für ein unbekanntes Modell beginne mit `SHOW CLASSES WITH COUNTS` und
-`DESCRIBE Klassenname`. Mit `PROFILE Klassenname` siehst du, welche
+Für ein unbekanntes Modell beginne mit `SHOW CLASSES WITH COUNTS;` und
+`DESCRIBE Klassenname;`. Mit `PROFILE Klassenname;` siehst du, welche
 Attribute tatsächlich Werte enthalten.
 
 In der amtlichen Vermessung kannst du anschliessend nach vollständigen
@@ -33,7 +34,7 @@ Grundstücken suchen. Der Wahrheitswert des Attributs genügt als Filter.
 ```sql
 SELECT Nummer
 FROM Grundstueck
-WHERE IstVollstaendig
+WHERE IstVollstaendig;
 ```
 
 ## Objektpfade
@@ -50,7 +51,7 @@ In der folgenden Abfrage bezeichnet `Grundstueck` die Rolle der Liegenschaft.
 ```sql
 SELECT Grundstueck->Nummer, Flaechenmass
 FROM Liegenschaft
-WHERE Grundstueck->Grundstuecksart == #Liegenschaft
+WHERE Grundstueck->Grundstuecksart == #Liegenschaft;
 ```
 
 ## Mehrere Liegenschaften eines Grundstücks finden
@@ -62,7 +63,7 @@ Liegenschaften. `COUNT(*)` würde dagegen die Ergebniszeilen zählen.
 SELECT g->Nummer, ELEMENT_COUNT(g->Liegenschaft) AS Anzahl
 FROM Grundstueck g
 WHERE ELEMENT_COUNT(g->Liegenschaft) > 1
-ORDER BY Anzahl DESC
+ORDER BY Anzahl DESC;
 ```
 
 ## Fehlerhafte Verweise und Listenpositionen untersuchen
@@ -73,7 +74,7 @@ und für die zweite [Reference24](../../testdata/reference/iox/ili24/structures-
 ```sql
 SELECT TID(i), i->title, i->details->owner
 FROM Item i
-WHERE i->details->owner IS UNRESOLVED
+WHERE i->details->owner IS UNRESOLVED;
 ```
 
 Die letzte Spalte enthält den gelieferten Schlüssel. Ein weiterer Schritt
@@ -82,7 +83,7 @@ wie `i->details->owner->title` braucht ein eindeutiges, typkompatibles Ziel.
 ```sql
 SELECT TID(i), d->label, pos
 FROM Item i EXPAND i->details AS d AT pos
-WHERE d->label == "first"
+WHERE d->label == "first";
 ```
 
 `EXPAND` erzeugt eine Zeile je Element. `EXISTS` prüft alle Bedingungen
@@ -92,7 +93,7 @@ innerhalb der Klammern am selben Element und erhält die Zeilenzahl der
 ```sql
 SELECT p->title
 FROM Parent p
-WHERE EXISTS(p->items AS i WHERE i->title == "Item with relationships")
+WHERE EXISTS(p->items AS i WHERE i->title == "Item with relationships");
 ```
 
 ## Bodenbedeckung nach Kategorie zusammenfassen
@@ -101,7 +102,7 @@ WHERE EXISTS(p->items AS i WHERE i->title == "Item with relationships")
 SELECT ENUM_LEVEL(Bodenbedeckungsart, 2) AS Kategorie, COUNT(*) AS Anzahl
 FROM Bodenbedeckung
 GROUP BY ALL
-ORDER BY Anzahl DESC
+ORDER BY Anzahl DESC;
 ```
 
 ## Aliase und berechnete Spalten
@@ -120,7 +121,7 @@ SELECT Nummer,
             ELSE "Prüfen" END AS Beurteilung
 FROM Grundstueck
 WHERE Beurteilung != "OK"
-ORDER BY Differenz DESC
+ORDER BY Differenz DESC;
 ```
 
 Ein fehlendes Gesamtflächenmass kann modellkonform sein. Die Beurteilung
@@ -136,7 +137,7 @@ SELECT g->BFS_Nr AS Gemeinde, COUNT(*) AS Anzahl, COUNT(DISTINCT g->EGID) AS Ken
 FROM Gebaeude g
 GROUP BY Gemeinde
 HAVING Anzahl > 1000
-ORDER BY Anzahl DESC
+ORDER BY Anzahl DESC;
 ```
 
 ## Räumliche Abfragen
@@ -148,7 +149,7 @@ die ihre zugeordnete Ortschaft nicht berühren.
 ```sql
 SELECT z->ZIP4, z->Locality->LocalityName
 FROM ZIP z
-WHERE DISJOINT(z->Geometry, z->Locality->Geometry)
+WHERE DISJOINT(z->Geometry, z->Locality->Geometry);
 ```
 
 ### Räumliche Beziehungen zwischen unabhängigen Objekten
@@ -159,7 +160,7 @@ FROM Bodenbedeckung b
 WHERE EXISTS(
     FROM Grundstueck g EXPAND g->Liegenschaft AS l
     WHERE g->Nummer == "320" AND INTERSECTS(b->Geometrie, l->Geometrie)
-)
+);
 ```
 
 Die Abfrage zeigt jede betroffene Bodenbedeckung einmal, auch wenn mehrere Liegenschaften des Grundstücks 320 sie schneiden.
@@ -170,7 +171,7 @@ Die Abfrage zeigt jede betroffene Bodenbedeckung einmal, auch wenn mehrere Liege
 SELECT TID(l), ABS(AREA(l->Geometrie) - l->Flaechenmass) AS Differenz
 FROM Liegenschaft l
 WHERE Differenz > 1
-ORDER BY Differenz DESC
+ORDER BY Differenz DESC;
 ```
 
 ### Messen in LV95
@@ -178,7 +179,7 @@ ORDER BY Differenz DESC
 ```sql
 SELECT l->Flaechenmass, AREA(l->Geometrie) AS Berechnet
 FROM Liegenschaft l
-ORDER BY Berechnet DESC
+ORDER BY Berechnet DESC;
 ```
 
 Welche Gebäude liegen im Umkreis von 500 Metern um den angegebenen Punkt?
@@ -187,7 +188,7 @@ Welche Gebäude liegen im Umkreis von 500 Metern um den angegebenen Punkt?
 SELECT g->EGID, DISTANCE(g->Geometrie, POINT(2606000, 1227500)) AS Abstand
 FROM Gebaeude g
 WHERE WITHIN_DISTANCE(g->Geometrie, POINT(2606000, 1227500), 500)
-ORDER BY Abstand
+ORDER BY Abstand;
 ```
 
 ## Modellbedingungen untersuchen
@@ -199,7 +200,7 @@ SELECT übernehmen. Das Kürzel nach AS benennt die Ergebnisspalte.
 SELECT Nummer, IstVollstaendig, Gesamtflaechenmass,
        IstVollstaendig == NOT(DEFINED(Gesamtflaechenmass)) AS CH040701
 FROM Grundstueck
-WHERE CH040701 IS NOT TRUE
+WHERE CH040701 IS NOT TRUE;
 ```
 
 Mit `WHERE Bedingung IS NOT TRUE` siehst du auch Objekte mit unbekanntem
@@ -254,8 +255,8 @@ und Rollen sowie sichtbare Aliase. Im Elementfilter gehört ein unqualifizierter
 Name zum Element. Ein mehrdeutiger Klassenname benötigt die Qualifikation
 mit Modell und Thema.
 
-Für `SELECT i->details->label FROM Item i` zeigt die Meldung die Kardinalität
-der LIST an. Mit `SELECT d->label FROM Item i EXPAND i->details AS d` entsteht
+Für `SELECT i->details->label FROM Item i;` zeigt die Meldung die Kardinalität
+der LIST an. Mit `SELECT d->label FROM Item i EXPAND i->details AS d;` entsteht
 eine Zeile pro Element. Zum Filtern der Besitzer eignet sich
 `WHERE EXISTS(i->details[label == "first"])`.
 Bei einer Aufzählung mit Blattwerten prüft `IN #road` den ganzen Teilbaum.

@@ -190,11 +190,11 @@ class IqlHandbookTest {
                     SELECT Name FROM Wohnhaus ORDER BY Name""", "Hof", "Linde");
             String box = """
                     SELECT Name FROM Gebaeude
-                    WHERE WITHIN(Standort, BOX(10, 20, 10, 30))""";
+                    WHERE WITHIN(Standort, BOX(10, 20, 10, 30));""";
             var bounds = assertThrows(Iql.QueryException.class, () -> Iql.compile(store.queryPlan(), box, 10));
             assertEquals(Iql.Code.SYNTAX, bounds.code());
             write("box", box, "Erwartete Diagnose: `SYNTAX`. Beide x-Grenzen sind gleich.");
-            String invalid = "SELECT Name FROM Gebaeude WHERE Baujahr = 1910";
+            String invalid = "SELECT Name FROM Gebaeude WHERE Baujahr = 1910;";
             var error = assertThrows(Iql.QueryException.class, () -> Iql.compile(store.queryPlan(), invalid, 10));
             assertEquals(Iql.Code.SYNTAX, error.code());
             write("fehler", invalid, "Erwartete Diagnose: `SYNTAX`. Gleichheit wird mit `==` geprüft.");
@@ -228,6 +228,13 @@ class IqlHandbookTest {
     }
 
     private void example(DuckDbStore store, String id, String query, String... expected) throws Exception {
+        String statement = query + ";";
+        String table = verify(store, statement, expected);
+        assertEquals(table, verify(store, query, expected), id);
+        write(id, statement, table);
+    }
+
+    private String verify(DuckDbStore store, String query, String[] expected) throws Exception {
         try (var rows = store.query(query, QueryOptions.defaults(), RUN)) {
             var actual = new ArrayList<String>();
             while (rows.next()) {
@@ -242,12 +249,13 @@ class IqlHandbookTest {
             var header = rows.columns().stream().map(QueryCursor.Column::label).toList();
             String widths = header.size() == 1 ? "1" : header.stream().map(label -> Integer.toString(Math.max(11, label.length() + 2)))
                     .collect(java.util.stream.Collectors.joining(","));
-            write(id, query, "[cols=\"" + widths + "\",options=\"header\"]\n|===\n|" + String.join("|", header)
-                    + "\n|" + String.join("\n|", expected) + "\n|===");
+            return "[cols=\"" + widths + "\",options=\"header\"]\n|===\n|" + String.join("|", header)
+                    + "\n|" + String.join("\n|", expected) + "\n|===";
         }
     }
 
     private void write(String id, String query, String result) throws Exception {
+        assertTrue(query.endsWith(";"), id);
         String output = System.getProperty("iql.examples");
         if (output != null) {
             Files.writeString(Path.of(output, id + ".adoc"),

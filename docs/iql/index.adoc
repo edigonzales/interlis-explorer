@@ -48,8 +48,11 @@ Modellbedingungen bleibt der Validator zuständig.
 @rule statement
 
 Eine Anweisung wertet entweder eine Objekt- oder Katalogabfrage aus oder liefert
-direkt eine Modellübersicht beziehungsweise ein Datenprofil. Ein abschliessendes
-Semikolon ist optional. Das Präfix `USING` gilt nur für diese Anweisung.
+direkt eine Modellübersicht beziehungsweise ein Datenprofil. Pro Aufruf ist genau
+eine Anweisung zulässig. Das Präfix `USING` gehört zur selben Anweisung.
+
+Das abschliessende Semikolon ist optional. Alle vollständigen IQL-Beispiele
+in dieser Sprachreferenz enden mit einem Semikolon.
 
 ifdef::backend-html5[]
 === Dateien
