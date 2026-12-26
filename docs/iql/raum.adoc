@@ -1,0 +1,119 @@
+[[raum]]
+== Räumliche Ausdrücke
+
+Die Beispiele verwenden das xref:quartier[Quartier am Rainweg] in LV95
+(EPSG:2056). Für räumliche Prädikate und Messungen benötigt der Explorer
+DuckDB Spatial. Die Projektion einer Geometriespalte ist auch ohne die
+Erweiterung möglich.
+
+Eine einzeln ausgewählte Geometriespalte oder `GEOMETRY(path)` liefert
+die Geometrie im Binärformat WKB. Dazu gehören das Koordinatenreferenzsystem
+(CRS), der Quellpfad und gegebenenfalls ein Projektionsfehler. Der ursprüngliche Transferwert bleibt verfügbar.
+In `SELECT *` steht eine Zusammenfassung. Die Grundstücksgrenze liegt als
+Polygon vor, der Fussweg als Linienzug und der Standort als Punkt.
+
+=== Innenlage und Randkontakt
+
+INTERSECTS, WITHIN und DISJOINT testen die projizierte Geometrie gegen ein
+Rechteck oder eine zweite Geometrie derselben Ergebniszeile. Für
+`WITHIN(a, b)` muss a innerhalb von b liegen. Beide Pfade
+müssen dasselbe bekannte CRS verwenden.
+Fehlt einer der beiden Werte, ist der Vergleich auch unter NOT unbekannt.
+
+@rule relation
+
+`INTERSECTS` verlangt mindestens einen gemeinsamen Punkt. `DISJOINT`
+verlangt eine leere Schnittmenge. `BOX` erwartet x-Minimum, y-Minimum,
+x-Maximum und y-Maximum. Beide Minima müssen kleiner als die zugehörigen
+Maxima sein. Die Koordinaten sind endlich.
+
+Das Rechteck entspricht genau der Ausdehnung von Grundstück 42. Der Punkt
+der Linde liegt im Innern. Der Standort des Hofs liegt auf der Ostkante. Daher ist für ihn
+nur `INTERSECTS` wahr. Für die Scheune bleiben beide Aussagen unbekannt.
+Die Ergebnistabelle zeigt dafür NULL.
+
+@example lage
+
+Ein kleineres Rechteck um die Linde schliesst den Hof aus.
+`DISJOINT` findet nur den Hof. Die fehlende Koordinate der Scheune
+belegt keine räumliche Trennung.
+
+@example getrennt
+
+=== Ungültiges Rechteck
+
+Ein Rechteck mit Breite null wird schon beim Lesen der Abfrage abgewiesen.
+
+@example box
+
+=== Abhängige Existenzprüfung
+
+@rule subquery
+
+Welche Gebäude liegen innerhalb der tatsächlich übertragenen Fläche?
+Die äussere Abfrage betrachtet jedes Gebäude. Die innere prüft den Standort
+gegen die Fläche des Grundstücks mit der Nummer 42. Die Linde ist der einzige
+Treffer. Mit `INTERSECTS` würde auch der Hof zur Auswahl gehören.
+
+@example grundstueck
+
+Beide Quellen gehören zur selben Lieferung. Die innere Quelle ist eine
+Klasse oder unterstützte View mit eigenem Alias. Sie erlaubt null oder mehr
+`EXPAND`-Schritte. `LEFT EXPAND` ist hier unzulässig. Genau ein INTERSECTS oder WITHIN verbindet zwei explizit
+qualifizierte Geometrien, eine je Seite. Die Argumentreihenfolge von WITHIN
+bleibt massgeblich. Zusätzliche lokale Filter werden mit AND verbunden.
+Ein weiteres verschachteltes FROM, DISJOINT als Korrelation oder ein OR
+über die Korrelation sind ausgeschlossen.
+
+Ein Treffer reicht aus. Mehrere Treffer vervielfachen die äussere Zeile
+nicht. Ohne Geometriepaar ist EXISTS falsch und `+NOT(EXISTS(...))+` wahr.
+Bei vorhandenen Paaren müssen die beteiligten Geometrien projizierbar
+sein und dasselbe bekannte CRS haben. Die Vorprüfung berücksichtigt
+die Einschränkungen der beiden Seiten und bildet keine Paartabelle.
+
+=== Messen in LV95
+
+@rule spatial
+
+`AREA` liefert eine Fläche in Quadratmetern, `LENGTH` eine Länge in Metern
+und `DISTANCE` den kleinsten Abstand zum angegebenen Punkt in Metern.
+
+Grundstück 42 misst 50 mal 50 Meter. Die beiden geraden Abschnitte
+des Fusswegs sind je 20 Meter lang. `LENGTH` misst den Linienzug, nicht
+den Abstand zwischen seinen Endpunkten.
+
+@example flaeche
+
+DuckDB Spatial berechnet die Messwerte planar aus den XY-Koordinaten der
+nativen Projektion in LV95 (EPSG:2056). Z bleibt in der Geometrie erhalten.
+Kreisbögen können in der Projektion durch Strecken angenähert sein.
+Die Messungen sind Gleitkommaberechnungen. IQL überführt die Ergebnisse
+für Vergleiche, Gruppierung und Aggregate in DECIMAL(38,18). Fehlende
+Geometrien und Abstände zu leeren Geometrien ergeben NULL. Zahlenliterale
+stehen in der Einheit des Messwerts. Vergleiche mit Attributen setzen
+Meter bzw. Quadratmeter ohne Umrechnung voraus.
+
+=== Abstand und Umkreissuche
+
+Der Bezugspunkt ist der Standort der Linde. Für die Scheune fehlt der Standort.
+Sie erscheint deshalb mit dem Abstand `NULL` im Ergebnis.
+
+@example abstand
+
+Der Umkreis schliesst die Grenze ein. Der Hof liegt genau 30 Meter
+vom Bezugspunkt entfernt und gehört deshalb ebenso zum Ergebnis wie die
+Linde. Die Scheune entfällt, da der Filter nur wahre Ergebnisse übernimmt.
+
+@example umkreis
+
+DuckDB kann bei der Umkreissuche den räumlichen Index verwenden.
+
+WITHIN_DISTANCE verwendet einen Punkt und einen nichtnegativen Abstand in
+Metern in LV95 (EPSG:2056). Die Zahlen müssen endlich sein. Es gibt keine
+Transformation. Diese Filter benötigen DuckDB Spatial.
+
+Vor dem Filter prüft der Explorer den betroffenen Datenbereich auf
+Projektionsfehler und ein einheitliches, bekanntes CRS. Räumlich unabhängige
+Bedingungen begrenzen diesen Bereich. Gleichartige AND- oder OR-Ketten
+werden gemeinsam betrachtet. Zusätzliche Klammern innerhalb einer solchen
+Kette ändern das Ergebnis der Vorprüfung nicht.

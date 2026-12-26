@@ -1,0 +1,68 @@
+[[enum]]
+== Aufzählungen
+
+@rule enumeration
+
+Boolesche Werte und Aufzählungen unterstützen Gleichheit und Ungleichheit.
+Aufzählungswerte wie `#genutzt.gut` müssen im jeweiligen Aufzählungstyp vorkommen.
+Zwei Aufzählungstypen müssen vergleichbar sein.
+
+Mit `IN #zweig` wählt man einen ganzen Zweig der effektiven Aufzählung.
+IQL berücksichtigt alle gültigen Werte darunter, auch geerbte und ergänzte
+Einträge. Bei einem Blatt umfasst der Zweig nur diesen Wert. Bei `ALL OF` zählt auch der
+Knoten selbst. `==` und `+IN (...)+` vergleichen weiterhin einzelne Werte.
+Für `IN :zweig` übergibt Java einen `Iql.EnumValue`. Bei fehlendem oder
+undefiniertem Wert bleibt auch `NOT IN #zweig` unbekannt.
+
+=== Standardfunktionen für Aufzählungen
+
+`INTERLIS.isEnumSubVal(art, #genutzt)` prüft auf echte Nachkommen.
+`art IN #genutzt` schliesst den Knoten selbst ein. Bei `ALL OF` kann auch
+ein innerer Knoten der geprüfte Wert sein.
+
+`INTERLIS.inEnumRange(art, #a, #b)` prüft die inklusive Modellreihenfolge
+vom Beginn des ersten bis zum Ende des letzten Teilbaums. Das erste Argument
+ist ein gewöhnlicher Aufzählungswert. Ungeordnete und umgekehrte Bereiche
+ergeben FALSE. Beide Funktionen akzeptieren modellverwandte Pfade und
+typisierte Aufzählungsparameter. Mindestens ein Argument liefert den
+Modelltyp. Unbekannte Knoten in der Abfrage sind Bindungsfehler, unbekannte
+Lieferwerte und fehlende Argumentwerte ergeben UNKNOWN.
+
+=== Geordnete Aufzählungen
+
+`Prioritaet >= #hoch` und `Prioritaet BETWEEN #mittel AND #kritisch`
+verwenden die gemeinsame effektive Modellreihenfolge. Die Aufzählung
+muss ORDERED und nicht zirkulär sein. Unbekannte Lieferwerte ergeben
+UNKNOWN. Für die Darstellung bleibt ENUM_ORDER auch ohne ORDERED möglich.
+
+=== Nach Modellreihenfolge sortieren
+
+`ORDER BY Zustand` verwendet wie `ORDER BY ENUM_ORDER(Zustand)`
+die effektive Modellreihenfolge. Das gilt auch für Aliase, berechnete
+Aufzählungen, DISTINCT und Gruppen. Ohne `ORDER BY` gilt die Standardreihenfolge.
+
+`ENUM_ORDER(ausdruck)` liefert die Position in der effektiven Aufzählung als
+Zahl ab 1. Bei normalen Aufzählungen zählen nur Blätter. Bei `ALL OF`
+zählen auch innere Knoten. Geerbte und ergänzte Werte folgen der
+Reihenfolge des kompilierten Modells. Für ungeordnete und zirkuläre Aufzählungen gilt die
+deklarierte Darstellungsreihenfolge. Die fachlichen Vergleichsoperatoren
+bleiben unverändert.
+
+=== Hierarchie
+
+Beim Wert `#genutzt.gut` liefern `ENUM_ROOT` und `ENUM_PARENT` den Text
+`genutzt`, `ENUM_NAME` den Text `gut` und `ENUM_DEPTH` die Zahl 2.
+`ENUM_LEVEL` schneidet den Pfad nach der gewünschten Ebene ab.
+
+Die Tiefe ist eine Zahl, die Pfade sind Texte ohne `#`. Die Wurzel hat
+Tiefe 1 und keinen Elternknoten, daher ergibt `ENUM_PARENT` dort NULL.
+`ENUM_LEVEL(art, 1)` entspricht `ENUM_ROOT(art)`. Die Ebene ist eine positive
+ganze Zahl bis 2’147’483’647, auch als Parameter. Bei kürzeren Pfaden bleibt
+der vollständige Wert erhalten. Dekodierbare modellfremde Pfade lassen sich
+ebenfalls untersuchen. Fehlende, undefinierte und nicht projizierbare Werte
+ergeben NULL.
+
+Die Linde hat den Zustand `#genutzt.gut`. Der Wert liegt auf der zweiten
+Ebene der Aufzählung.
+
+@example enum

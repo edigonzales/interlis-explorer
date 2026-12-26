@@ -176,6 +176,31 @@ try (var store = DuckDbStore.openReadOnly(file, plan);
   Technische JDBC-Fehler bleiben `SQLException`. Verwende einen Store und
   einen Cursor jeweils von einem Aufrufer aus.
 
+## Herkunft der Abfrageergebnisse
+
+Die [Sprachreferenz](../iql/herkunft.adoc) erläutert die Rückverfolgung
+am Quartier. Für `QueryCursor` gelten die folgenden Regeln. Zeile und Zelle
+sind unabhängig. Bei eingebetteten Werten bezeichnet `valuePath()` den
+Pfad im konkreten Objekt der Lieferung.
+
+| Abfrage | Zeile mit `occurrence()` | Zelle mit `occurrence(i)` |
+|---|---|---|
+| Direkter Objektpfad | Ausgangsobjekt | Tatsächlich gelesenes Feld, auch am Ziel einer Rolle |
+| `EXPAND` mit Treffer | Ausgewähltes Vorkommen | Vorkommen des jeweiligen Pfads |
+| `LEFT EXPAND` ohne Treffer | Ausgangsobjekt | Herkunft der vorhandenen Felder bleibt erhalten. Für das fehlende Element gibt es keine Quelle. |
+| Gruppierung oder `DISTINCT` | Keine einzelne Quelle | Keine einzelne Quelle |
+| Modellkatalog | Keine Quelle in der Lieferung | Keine Quelle in der Lieferung |
+
+Bei einer direkten Abfrage einer Assoziation lässt sich die Zeile selbst
+nicht als Inspektionsziel verwenden. Prüfe die Zellen einzeln. Mehrere
+Links zum selben Ziel bleiben über ihre Vorkommen unterscheidbar. Der
+Elementfilter einer Liste ändert die ursprüngliche Position nicht.
+
+Bei navigierbaren Abfragen behält ein Alias eines direkten Pfads dessen
+Herkunft. Für eine Koordinatenachse liefert `sourceValue(i)` die gesamte
+Originalkoordinate. Berechnete Skalare, Fallunterscheidungen und
+Gruppenaggregate haben keine eigene Zellherkunft.
+
 ## Navigation, Prüfung und Export
 
 ```java
@@ -229,7 +254,7 @@ Ihr truncated-Flag betrifft allein die Zeilenzahl. Sie unterstützt IQL und
 eine einzelne lesende native SQL-Abfrage.
 
 Weitere Einzelheiten stehen im [Architekturvertrag](../contracts/explorer.md)
-und der [IQL-Referenz](iql.md).
+und der [IQL-Referenz](../iql/index.adoc).
 
 ## Korrekturen anbieten
 
@@ -310,9 +335,8 @@ try (var rows = store.query("SHOW ENUM Bodenbedeckungsart", QueryOptions.default
 }
 ```
 
-## IQL 2 in Java verwenden
+## IQL in Java verwenden
 
-Für vorhandene Abfragetexte gilt die [Migration auf IQL 2](iql.md#migration-auf-iql-2).
 Parameter bleiben Java-Werte. Übergib Texte ohne IQL-Anführungszeichen,
 Wahrheitswerte als Boolean, Aufzählungen als `Iql.EnumValue` und Zahlen
 beispielsweise als BigDecimal. Die Einheit steht am Parameter im Ausdruck,

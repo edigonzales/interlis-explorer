@@ -138,4 +138,4 @@ Trenne die Verbindung mit **Disconnect**. Der temporäre Objektstore wird
 geschlossen und gelöscht. Beim erneuten Öffnen wird die gespeicherte
 XTF-Datei neu importiert; die gespeicherte IQL-Datei bleibt erhalten.
 
-Weitere Beispiele stehen in der [IQL-Sprachreferenz](iql.md).
+Weitere Beispiele stehen in der [IQL-Praxisanleitung](iql.md).

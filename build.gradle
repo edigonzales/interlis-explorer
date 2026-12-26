@@ -31,3 +31,5 @@ configure([project(':interlis-explorer'), project(':interlis-explorer-gui')]) {
     def verify = tasks.named('check')
     rootProject.tasks.named("check") { dependsOn verify }
 }
+
+apply from: 'gradle/iql.gradle'

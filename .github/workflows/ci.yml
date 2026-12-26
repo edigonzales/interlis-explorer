@@ -65,6 +65,55 @@ jobs:
           fi
           ./gradlew :interlis-explorer:publishMavenJavaPublicationToSogeoRepository
 
+  iql-docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: explorer
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Keep the tested commit on a local branch for Biblios
+        working-directory: explorer
+        run: |
+          if ! git symbolic-ref -q HEAD >/dev/null; then
+            git switch -c "iql-ci-$GITHUB_RUN_ID" HEAD
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/checkout@v7
+        with:
+          repository: edigonzales/thoth
+          ref: 8412becc96d014b3d5a91c05727ad7677f93bedd
+          path: thoth
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the pinned Biblios CLI
+        working-directory: thoth
+        run: ./gradlew :thoth-biblios:fatJar
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install DuckDB Spatial for the SDK driver
+        working-directory: explorer
+        run: ./gradlew :interlis-explorer:installIqlSpatial
+      - name: Verify the examples and build HTML and PDF
+        working-directory: explorer
+        run: ./gradlew iqlDocs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iql-docs
+          path: explorer/build/iql/site/
+          if-no-files-found: error
+
   pages:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

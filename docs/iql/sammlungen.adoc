@@ -1,0 +1,158 @@
+[[sammlungen]]
+== Sammlungen
+
+=== Elemente auswählen
+
+@rule selector
+
+IQL prüft die Bedingung in eckigen Klammern für jedes Element einer
+LIST oder BAG und für jedes erreichbare Rollenziel. Nur bei `TRUE`
+gehört das Element zur Auswahl. Unqualifizierte Namen beziehen sich auf das Element. Äussere
+Aliase bleiben sichtbar. `THIS` bezeichnet das aktuelle Element, etwa
+in `ELEMENT_SUM(Arbeiten[THIS >= 2000])`. Verschachtelte Filter eröffnen
+jeweils einen neuen Elementkontext.
+
+Die erste Position hat den Index 1. Ein einzelner mehrdeutiger Name
+in Klammern bezeichnet vorrangig ein boolesches Elementattribut.
+
+@example liste
+
+Für die Linde sind zwei Sanierungen erfasst. `AT` liefert die ursprüngliche
+Position jedes Jahres in der Liste `Arbeiten`.
+
+@example position
+
+[[expand]]
+=== EXPAND und LEFT EXPAND
+
+`EXPAND` erzeugt für jedes ausgewählte Element eine Zeile. Nach `AS` steht
+der Name, unter dem das Element in der Abfrage verfügbar ist. Die bisherigen
+Spalten bleiben zugänglich. Ein weiteres `EXPAND` kann diesen Namen verwenden.
+
+@rule expand
+
+@rule expansion
+
+==== Eine Zeile je Eingang
+
+Für die Linde ist ein Eingang erfasst, für den Hof sind es zwei.
+Für die Scheune ist keiner erfasst. Das Ergebnis enthält deshalb drei Zeilen.
+
+@example expand
+
+==== Gebäude ohne Eingang erhalten
+
+`LEFT EXPAND` liefert auch dann eine Zeile für das Ausgangsobjekt, wenn kein
+Element erreichbar ist. Die Spalten des Elements und seine Position enthalten
+dann `NULL`. Im Beispiel stehen nun vier Zeilen im Ergebnis. Die Scheune steht an erster Stelle.
+
+@example links
+
+Ein Filter am Pfad wählt die Eingänge vor `LEFT EXPAND` aus. Ein späterer
+`WHERE`-Filter auf die Eingangsnummer kann die Zeile der Scheune wieder ausschliessen.
+Das Kapitel zur xref:herkunft[Herkunft der Abfrageergebnisse] zeigt, wie sich
+die Zeile der Scheune zum Gebäude zurückverfolgen lässt.
+
+==== Positionen und Linkattribute
+
+Positionen beginnen bei 1. Bei LIST zählt die Transferreihenfolge, bei
+mehrwertigen ORDERED-Rollen die übertragene Position der navigierbaren
+Links. FIRST und LAST verwenden die kleinste und grösste gültige Position.
+Lücken bleiben bestehen. Ein fehlendes Element ist MISSING, eine mehrfach
+belegte Rollenposition INVALID. Der Einzelzugriff über einen Index vervielfacht keine Zeilen.
+Bei BAG und ungeordneten Rollen ist ein Index unzulässig.
+
+VIA bindet das zum jeweiligen Ziel gehörende Assoziationsvorkommen.
+Mehrere Links zu demselben Ziel bleiben unterscheidbar. Auch eingebettete
+Links stellen ihre Attribute bereit. Der Assoziationsname muss zur Rolle
+passen. Bei geordneten Rollen folgt `AT pos` nach dem Linkalias.
+Ohne Treffer bleibt bei `LEFT EXPAND` das Ausgangsobjekt erhalten. Beide Aliase liefern dann `NULL`.
+
+@example anteile
+
+Der Alias `p` bezeichnet eine Person, `a` den zugehörigen Eigentumslink.
+Zwei Links zum selben Ziel bleiben zwei Vorkommen. Eine BAG erlaubt kein `AT`.
+
+=== Vorkommen zählen
+
+@rule collection
+
+`ELEMENT_COUNT(Arbeiten)` zählt erreichbare Vorkommen einschliesslich
+Duplikaten. Eine fehlende Sammlung zählt als leer. Bei unerreichbarem
+Ausgangsobjekt, undefinierter oder fehlerhafter Sammlung ist die Anzahl unbekannt.
+`INTERLIS.elementCount(details)` verlangt eine LIST oder BAG von Strukturen.
+`INTERLIS.objectCount(Eingaenge)` verlangt eine mehrwertige Rolle. Schon ein
+fehlerhaftes, unauflösbares oder typfremdes Linkende ergibt NULL, auch
+bei einem Filter. `ELEMENT_COUNT(DISTINCT Arbeiten)` zählt über
+genau einen Sammlungsschritt unterschiedliche Skalarwerte ohne NULL.
+
+@example menge
+
+=== Mindestens ein Element finden
+
+@rule quantifier
+
+Alle Elementaggregate sowie ALL, EXPAND und LEFT EXPAND verwenden dieselbe
+Auswahl. Bei LEFT EXPAND bleibt das Ausgangsobjekt auch ohne Treffer erhalten.
+AT gibt die ursprüngliche Position zurück. Doppelte Werte und Links bleiben
+einzeln erhalten.
+
+Bei `EXISTS` und `ELEMENT_COUNT` sind die beiden Schreibweisen gleichwertig.
+
+* `+[Anschrift->Nummer == :nr]+` filtert direkt am Pfad.
+* `+AS e WHERE e->Anschrift->Nummer == :nr+` verwendet den Alias `e`.
+
+Pro Schritt ist nur ein Selektor zulässig. Bei ELEMENT_COUNT darf man
+Klammerfilter und AS … WHERE am selben Schritt nicht kombinieren.
+
+`EXISTS(pfad)` prüft, ob mindestens ein Element erreichbar ist. Ohne Elemente
+ist das Ergebnis FALSE, auch bei einem fehlenden Feld.
+EXISTS und ALL können die ausgewählten Elemente anschliessend mit WHERE
+prüfen. Ohne AS bezieht sich die Bedingung auf das aktuelle Element.
+
+@example filter
+
+Gefilterte Sammlungen lassen sich über EXPAND oder Elementaggregate ausgeben.
+Gruppenaggregate und EXISTS mit eigener FROM-Quelle sind im Filter unzulässig.
+
+=== Leere Sammlungen prüfen
+
+`Eingaenge IS EMPTY` prüft, ob kein Element erreichbar ist. Ein fehlendes
+Feld und eine vorhandene leere Sammlung zählen als leer. Bei Rollen zählen
+nur aufgelöste, typkompatible Ziele. `IS MISSING` prüft dagegen, ob überhaupt
+ein Link vorliegt. Bei einer undefinierten oder fehlerhaften Sammlung oder
+einem unerreichbaren Ausgangsobjekt liefern sowohl IS EMPTY als auch IS NOT EMPTY
+UNKNOWN. Einzelwerte und einwertige Rollen sind hier unzulässig.
+
+=== Alle Elemente prüfen
+
+`ALL(pfad WHERE bedingung)` prüft die Bedingung für jedes ausgewählte
+LIST- oder BAG-Element und für jedes navigierbare Rollenziel. Ein Filter
+in eckigen Klammern wählt zuerst die Vorkommen aus. Die Bedingung nach
+WHERE prüft diese Auswahl. Beide Kontexte haben Zugriff auf die äusseren
+Aliase. Für das aktuelle Element kann man einen Alias angeben.
+
+[options="header"]
+|===
+| Auswahl und Prüfergebnisse | ALL
+| Mindestens ein FALSE, auch zusammen mit UNKNOWN | FALSE
+| Mindestens ein UNKNOWN und kein FALSE | UNKNOWN
+| Ausschliesslich TRUE | TRUE
+| Keine ausgewählten Elemente, fehlende Sammlung oder Rolle ohne erreichbare Ziele | TRUE
+| Undefinierte oder fehlerhafte Sammlung, unerreichbares Ausgangsobjekt | UNKNOWN
+|===
+
+Für die Scheune ist kein Eingang erfasst. Daher erfüllt sie die Bedingung
+«Alle erfassten Eingänge haben die Hausnummer 1». Soll zusätzlich mindestens
+ein Eingang erfasst sein, lässt sich `ALL` mit `Eingaenge IS NOT EMPTY` verbinden.
+
+@example alle
+
+=== Aggregate je Ausgangsobjekt
+
+`ELEMENT_SUM`, `ELEMENT_AVG`, `ELEMENT_MIN` und `ELEMENT_MAX` werten pro
+Ausgangsobjekt genau einen mehrwertigen Schritt aus. Der Pfad kann an einer
+skalaren LIST oder BAG enden oder über das Element zu einem Attribut führen.
+Die äussere Zeilenzahl bleibt erhalten. Duplikate zählen einzeln.
+Typen, Einheiten, Präzision und NULL folgen den entsprechenden Gruppenaggregaten.
+Ohne auswertbaren Wert ist das Ergebnis NULL.

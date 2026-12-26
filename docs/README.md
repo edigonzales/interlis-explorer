@@ -5,7 +5,8 @@
 - [Swing starten, Daten öffnen und einzelne Objekte prüfen](usage/swing.md)
 - [DBeaver installieren und verwenden](usage/dbeaver.md)
 - [DBeaver-Tutorial mit Bildschirmfotos](usage/dbeaver-tutorial.md)
-- [IQL mit Beispielen und Sprachreferenz](usage/iql.md)
+- [IQL in der Praxis](usage/iql.md)
+- [IQL – Sprachreferenz](iql/index.adoc) · [Quellen und Build für HTML und PDF](development/iql.md)
 - [Explorer in Java einbetten](usage/explorer-sdk.md)
 
 ## Aufbau und Entwicklung

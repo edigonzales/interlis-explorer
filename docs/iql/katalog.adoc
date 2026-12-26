@@ -1,0 +1,152 @@
+[[katalog]]
+== Modell und Datenprofile
+
+@rule catalog
+
+@rule listing
+
+Die Übersichten zeigen, welche Modelle, Topics und Typen für die Abfrage
+verfügbar sind. Dazu gehören auch importierte Modelle. Sie enthalten auch Deklarationen ohne Objekte in der Lieferung.
+`USING` begrenzt die angezeigten Einträge. Die Zähler in SHOW MODELS
+beschreiben stets das gesamte jeweilige Modell.
+
+[options="header"]
+|===
+| Anweisung | Spalten in Ergebnisreihenfolge
+| SHOW MODELS | name, language_version, model_version, is_root, topic_count, class_count
+| SHOW TOPICS | name, model, qualified_name, abstract, base_topic
+| SHOW CLASSES | name, model, topic, qualified_name, abstract, base_class, attribute_count, transferable
+| SHOW STRUCTURES | name, model, topic, qualified_name, abstract, base_type, attribute_count, transferable
+| SHOW ASSOCIATIONS | name, model, topic, qualified_name, abstract, base_type, attribute_count, transferable
+| SHOW VIEWS | name, qualified_name, view_kind, base_class, queryable, attribute_count
+| SHOW DOMAINS | name, model, topic, qualified_name, type, mandatory, generic
+|===
+
+`is_root` kennzeichnet ein Wurzelmodell des Transferplans.
+`transferable` gibt an, ob der Typ als konkretes Objekt auftreten kann.
+`attribute_count` zählt die effektiven übertragbaren Attribute.
+Nicht unterstützte Views bleiben mit `queryable == #false` sichtbar.
+Die Reihenfolge folgt dem Transferplan, bei Domänen und Views dem
+qualifizierten Namen. Eine Übersicht ist eine vollständige Anweisung.
+Zusätzliche SELECT-Klauseln wie WHERE oder LIMIT sind hier unzulässig.
+
+@example modell
+
+=== Attribute und Beziehungen entdecken
+
+`DESCRIBE` liefert die Spalten `name`, `kind`, `type`, `cardinality`,
+`mandatory`, `unit`, `target`, `declared_in`, `inherited`, `ordered` und
+`navigable`. Die übertragbaren Attribute und Rollenenden folgen der
+Reihenfolge von `SELECT *`. Bei Klassen folgen anschliessend
+die über Assoziationen erreichbaren Rollen. Views zeigen ihre eigenen
+Projektionen. `mandatory` bezeichnet eine positive Untergrenze.
+`navigable` setzt einen eindeutigen Namen und einen bekannten Zieltyp voraus.
+
+Ein Pfad beschreibt den Zieltyp einer Rolle, einer Referenz oder einer
+Struktur, bei LIST und BAG den Elementtyp. Die Beschreibung von
+`+Gebaeude->Eingaenge+` funktioniert auch ohne gespeicherte Eingänge.
+Ein skalares Endattribut liefert eine einzelne Beschreibungszeile.
+Indizes, Aliase und Elementfilter gehören zur Objektabfrage und sind
+bei der Modellbeschreibung ausgeschlossen.
+
+`SHOW RELATIONSHIPS` liefert `name`, `kind`, `target`, `association`, `source_role`,
+`cardinality`, `multiple`, `ordered`, `embedded`, `external` und `navigable`.
+Die folgenden drei Spalten ergänzen den Zugriff auf den Link selbst.
+`link_path` enthält den eindeutigen Kurzzugriff wie `\Eigentuemer`,
+`qualified_link_path` die qualifizierte Form wie `Parzellen[Eigentum]` und
+`link_cardinality` die Kardinalität des Linkzugriffs über die Ausgangsrolle.
+Ein nicht verfügbarer Pfad ist NULL. Bei Referenzattributen und konkreten
+Linkenden sind alle drei Spalten NULL.
+
+Die Kardinalität beschreibt die Modelldeklaration. `multiple` beschreibt
+die Navigation vom konkreten Ausgangstyp. Von einem `Grundstueck` aus kann
+`Eigentuemer` mehrere Personen erreichen. Am einzelnen Link `Eigentum`
+bezeichnet die Rolle einen Teilnehmer. Referenzattribute haben keine
+Assoziation. Bei ANYCLASS ohne gemeinsamen Zieltyp ist `target` NULL.
+
+=== Aufzählungen erkunden
+
+`SHOW ENUM` erwartet eine Aufzählungsdomäne oder einen Attributpfad. Der Pfad eignet
+sich auch für direkt am Attribut deklarierte Aufzählungen. Bei Mehrdeutigkeit
+ist der Modellname und gegebenenfalls der Topicname erforderlich. Das Ergebnis
+enthält alle Knoten der effektiven Aufzählung in Modellreihenfolge,
+einschliesslich Erweiterungen und in der Lieferung unbenutzter Werte.
+
+[options="header"]
+|===
+| Spalte | Bedeutung
+| path | Vollständiger Pfad ohne `#`, z. B. `genutzt.gut`
+| depth | Anzahl Pfadsegmente ab 1, wie `ENUM_DEPTH`
+| parent | Übergeordneter Pfad oder NULL auf oberster Ebene, wie `ENUM_PARENT`
+| leaf | TRUE für einen Knoten ohne Kinder
+| selectable | TRUE, wenn der Wert im Gleichheitsvergleich zulässig ist
+| ordinal | Position ab 1 unter den wählbaren Werten, wie `ENUM_ORDER`, sonst NULL
+| name | Letztes Pfadsegment, wie `ENUM_NAME`
+| root | Erstes Pfadsegment, wie `ENUM_ROOT`
+| ordered | Die Aufzählung ist geordnet
+| circular | Die Aufzählung ist zyklisch
+|===
+
+Bei einer gewöhnlichen Aufzählung sind nur Blätter wählbar.
+Bei `ALL OF` erhalten auch innere Knoten eine Position. In beiden
+Fällen wählt `IN #genutzt` einen ganzen Zweig aus.
+
+=== Klassenstatistik
+
+`SHOW CLASSES WITH COUNTS` ergänzt `direct_count` für den exakten Typ
+und `total_count` für alle Objekte einschliesslich Unterklassen. Beide
+Zähler sind bei leeren Klassen 0. USING begrenzt die sichtbaren Klassen.
+Die Zählung berücksichtigt weiterhin alle Unterklassen der Lieferung.
+
+=== Datenprofile
+
+`PROFILE Gebaeude` liefert pro effektivem übertragbarem Attribut eine
+Zeile in Modellreihenfolge. Geerbte Attribute sind enthalten. Rollen
+erscheinen in SHOW RELATIONSHIPS. Profile unterstützen Klassen und
+direkte Aufzählungsattribute.
+
+[options="header"]
+|===
+| Spalten | Bedeutung
+| name, type, unit | Attributname, Typ und gegebenenfalls qualifizierte Einheit
+| object_count | Grundgesamtheit einschliesslich Unterklassen
+| value_count, missing_count, undefined_count, invalid_count | Anzahl der Werte, fehlenden Felder, explizit undefinierten Felder und Darstellungsfehler
+| unresolved_count, incompatible_count | Ziel fehlt oder Zieltyp passt nicht
+| projection_error_count, unknown_count | Fehlgeschlagene Projektion und unbekannter Zustand
+| distinct_count | Anzahl verschiedener gültiger Skalarwerte, bei anderen Typen NULL
+| minimum, maximum | Exakte numerische Extremwerte, sonst NULL
+|===
+
+Jedes Objekt trägt pro Attribut genau einmal zur Zustandsverteilung bei.
+Eine Sammlung zählt als ein Attribut, auch wenn ein Element fehlerhaft ist.
+Bei einer leeren Klasse sind die Zähler 0 und die Extremwerte NULL.
+
+Für zwei der drei Gebäude ist die Höhe erfasst. Nur bei der Scheune fehlt sie.
+
+@example profil
+
+Das Aufzählungsprofil ergänzt die Spalten von SHOW ENUM um zwei Zähler.
+`direct_count` erfasst den wählbaren Wert selbst und bleibt bei
+nicht wählbaren Knoten NULL. `total_count` schliesst seine Nachkommen
+ein. Modellfremde Werte tragen zu keinem Knoten bei.
+
+=== Katalog als Quelle
+
+Ein geklammerter Katalogbefehl nach `FROM` liefert vor der
+Ausgabebegrenzung die gesamte typisierte Relation. Die Spalten erlauben
+skalare Ausdrücke, Gruppen und Aggregate. Ohne Sortierung bleibt die
+Katalogreihenfolge erhalten. Katalogzeilen haben weder Objektidentität noch
+Transferzustände. `USING` gilt für die gesamte Anweisung.
+
+@example katalog
+
+=== Doppelte Schlüssel finden
+
+`IS_DUPLICATE` prüft die Kombination der skalaren Pfade über alle
+Vorkommen der FROM-Quelle inklusive Unterklassen, ausser bei FROM ONLY.
+Jedes Vorkommen eines doppelten Schlüssels trifft zu. Weitere WHERE-Filter,
+EXPAND und LIMIT ändern die Vergleichsmenge nicht. Der Test verwendet ausschliesslich Pfade der äusseren FROM-Quelle.
+Er ist zum Beispiel in SELECT und im äusseren WHERE zulässig.
+Fehlt ein Schlüsselteil (SQL-NULL), ist das Ergebnis unbekannt, auch unter
+NOT. Zahlen werden wie beim Gruppieren nach ihrem Dezimalwert verglichen.
+Die Prüfung dient der Inspektion und ersetzt keine UNIQUE-Validierung.

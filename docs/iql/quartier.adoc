@@ -1,0 +1,79 @@
+[[quartier]]
+== Das Quartier am Rainweg
+
+Am Rainweg stehen zwei Wohnhäuser und eine Scheune. Im selben Quartier
+liegt das Grundstück 42. Es gehört zu 60 Prozent Lea und zu 40 Prozent Jan.
+Zwischen Gebäuden und Grundstücken ist keine Assoziation definiert.
+Ob ein Gebäude innerhalb der Grundstücksgrenze liegt, lässt sich mit einer
+xref:bsp-grundstueck[räumlichen Abfrage] feststellen.
+
+=== Datenmodell
+
+Ein `Wohnhaus` erbt die Attribute von `Gebaeude`. Die Rolle `Haus` führt von
+jedem Eingang zu genau einem Gebäude. In der Gegenrichtung führt
+`Eingaenge` zu beliebig vielen Eingängen. Die Anschrift ist eine Struktur,
+die zum Eingang gehört.
+
+.Klassen, Rollen und Kardinalitäten im Quartier
+image::quartier.svg[Klassen des Quartiers mit Zugang und Eigentum,pdfwidth=100%]
+
+Die gestrichelte Linie ordnet `Prozent` der Assoziation `Eigentum` zu.
+Ein Anteil gilt jeweils für die Kombination aus einer Person und einem
+Grundstück. Die Datentypen im Diagramm sind vereinfacht.
+
+ifdef::backend-pdf[]
+<<<
+endif::[]
+
+=== INTERLIS-Modell
+
+Das Modell definiert die Struktur `Adresse` und den Koordinatentyp `Lage`
+ausserhalb des Topics `Bestand`. Die Klassen und Assoziationen gehören
+zum Topic.footnote:[Das Modell Quartier.ili und die Lieferung quartier.xtf befinden sich im Verzeichnis testdata/reference/iox/quartier/ und stehen in der HTML-Ausgabe zum Herunterladen bereit.]
+
+[source,interlis]
+----
+@model
+----
+
+ifdef::backend-pdf[]
+<<<
+endif::[]
+
+=== Beispieldaten
+
+Die Lieferung enthält den Basket `b1` zum Topic `Bestand`. Die Tabelle zeigt
+die Gebäude in der Reihenfolge der Lieferung. Die letzte Spalte nennt die
+Hausnummern der erfassten Eingänge.
+
+.Gebäude und Eingänge am Rainweg
+[options="header"]
+|===
+|TID |Klasse |Name |Baujahr |Eingänge am Rainweg
+|g1 |Gebaeude |Scheune |1910 |keine
+|g2 |Wohnhaus |Linde |1970 |1
+|g3 |Wohnhaus |Hof |2020 |3 und 5
+|===
+
+Das Wohnhaus Linde wurde 1992 und 2018 saniert. `Arbeiten` hält diese
+Jahre als LIST fest. Für die Scheune fehlt der Standort.
+`Gebaeude` ist die Basisklasse von `Wohnhaus`. Deshalb liefert eine Abfrage der Basisklasse auch beide Wohnhäuser.
+
+=== Lage in LV95
+
+Grundstück 42 ist ein Quadrat mit 50 Metern Seitenlänge. Seine
+Südwestecke liegt bei (2600000, 1200000). Der Fussweg führt von dort
+20 Meter nach Osten und dann 20 Meter nach Norden zur Linde.
+Der Hof liegt 30 Meter östlich der Linde auf der Grundstücksgrenze.
+Mit diesen drei Gebäuden lassen sich in den xref:raum[räumlichen Abfragen]
+Innenlage, Randkontakt und eine fehlende Koordinate unterscheiden.
+
+=== Alle Gebäude
+
+@example quelle
+
+=== Nur direkte Instanzen
+
+Mit `ONLY` entfällt die Unterklasse `Wohnhaus`. Übrig bleibt die Scheune.
+
+@example nur

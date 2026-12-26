@@ -1,0 +1,69 @@
+[[gruppen]]
+== Gruppierung und Ergebnisreihenfolge
+
+@rule grouping
+
+@rule aggregate
+
+Gruppenaggregate sind nur in SELECT und HAVING zulässig und können
+arithmetisch kombiniert werden. Sie dürfen keine weiteren Gruppenaggregate
+enthalten. Zahlen und Parameter sind innerhalb von Rechenausdrücken
+zulässig. Als einzelne Literale lassen sich `#true`, `#false` und Klassenwerte wie `>Wohnhaus` projizieren.
+
+* GROUP BY fasst die Zeilen nach EXPAND und WHERE zusammen. Werte
+  ausserhalb eines Aggregats müssen Gruppenschlüssel oder daraus
+  berechnete arithmetische Ausdrücke sein. Identische Pfade dürfen mehrfach ausgewählt werden. `DISTINCT`
+  entfernt doppelte Kombinationen skalarer Werte. Gruppierung und DISTINCT unterscheiden
+  die Zustände fehlender, undefinierter und ungültiger Werte.
+* `GROUP BY ALL` übernimmt die ausgewählten skalaren Ausdrücke ohne
+  Gruppenaggregate in SELECT-Reihenfolge. Identische Schlüssel zählen einmal.
+  Berechnungen wie `YEAR(datum)` und Elementaggregate bleiben ganze Schlüssel.
+  Reine Aggregatabfragen liefern weiterhin eine globale Zeile. In gemischten
+  Ausdrücken müssen die übrigen Operanden gruppiert sein. Sterne und
+  zusätzliche explizite Schlüssel sind mit ALL unzulässig. Ein Modellattribut
+  namens `all` lässt sich qualifiziert als `+i->all+` verwenden.
+* GROUP BY akzeptiert eindeutige SELECT-Aliase für Gruppenschlüssel.
+  Ein gleichnamiger Modellpfad hat hier Vorrang. HAVING filtert nach der
+  Gruppierung und akzeptiert Gruppenschlüssel, Aggregate und eindeutige
+  SELECT-Aliase. Bei HAVING und ORDER BY hat der Alias Vorrang. Qualifiziere
+  einen gleichnamigen Modellpfad mit dem Objektalias. Element- und Raumfilter
+  für einzelne Zeilen gehören in WHERE.
+* ORDER BY kann Aufzählungsfunktionen auf einem gruppierten Pfad verwenden,
+  ohne dass deren Resultat in SELECT stehen muss. Auch Arithmetik,
+  Kalenderfunktionen und COALESCE auf gruppierten Werten sind möglich.
+  Diese Regel gilt ebenso für DISTINCT.
+* COUNT(*) zählt alle Zeilen. COUNT(value) zählt skalare Projektionen ohne
+  SQL-NULL. COUNT(DISTINCT value) zählt deren unterschiedliche Werte,
+  beispielsweise `5.1` und `5.10` zusammen nur einmal. Alle drei liefern bei
+  leerer Eingabe 0 und lassen sich kombinieren. Mit COUNT(STATE(path))
+  zählen auch die als Text dargestellten Fehlerzustände.
+* `COUNT_IF(Bedingung)` zählt pro Gruppe die Zeilen mit TRUE. FALSE und UNKNOWN
+  tragen nichts bei. Bei leerer Eingabe liefert die globale Zählung 0.
+  Nach `EXPAND` zählt jede erzeugte Zeile. Für eine Zählung je Ausgangsobjekt
+  steht `+ELEMENT_COUNT(pfad[...])+` zur Verfügung. COUNT_IF ist in SELECT
+  und HAVING zulässig. Die Bedingung bezieht sich auf die Eingabezeilen
+  und darf keine Gruppenaggregate enthalten.
+* MIN und MAX akzeptieren Zahlen, Daten, Uhrzeiten und Zeitstempel. SUM und AVG arbeiten auf Zahlen.
+  Diese vier Aggregate ignorieren NULL und ergeben bei leerer Eingabe NULL.
+  MIN und MAX behalten die exakte Dezimaldarstellung. SUM und AVG verlangen
+  DECIMAL(38,18) für die Operanden und die Summe. Zu hohe Genauigkeit
+  oder Überlauf führen zur Diagnose PRECISION. AVG rundet auf 18
+  Nachkommastellen, bei halbem Abstand von null weg. Die Einheit bleibt erhalten.
+  Für eine einzelne Aggregatzeile entfällt ORDER BY.
+
+Die Abfrage zählt die Gebäude pro Baujahr und zeigt die beiden jüngsten
+Baujahre zuerst.
+
+@example gruppen
+
+=== Reihenfolge und Begrenzung
+
+@rule ordering
+
+Ohne explizite Sortierung gilt für die Quellobjekte die Transferreihenfolge.
+LIST-Elemente folgen der übertragenen Reihenfolge. Geordnete Rollen verwenden
+zuerst die übertragene Position. Bei ungeordneten Rollen zählen Zielposition
+und danach Link-ID. `ORDER BY` vergleicht die Schlüssel von links nach rechts,
+standardmässig aufsteigend. NULL steht bei `ASC` und `DESC` am Schluss.
+`LIMIT` begrenzt die sortierte Ausgabe. Ein zusätzliches Limit der aufrufenden
+Anwendung kann die sichtbare Zeilenzahl weiter reduzieren.

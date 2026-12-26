@@ -1,0 +1,86 @@
+[[abfrage]]
+== SELECT und FROM
+
+Zuerst bestimmt `FROM` die Quelle. IQL wertet anschliessend
+xref:sammlungen[EXPAND und LEFT EXPAND] von links nach rechts aus.
+`WHERE` behält nur Zeilen, für die die Bedingung wahr ist.
+Darauf folgen Gruppenbildung, `HAVING`, Projektion, die gegebenenfalls
+angeforderte Entfernung von Duplikaten, Sortierung und Begrenzung.
+Die Namen früherer Ergebnisspalten können schon bei der Bindung verfügbar sein.
+
+@rule query
+
+=== Projektion
+
+@rule projection
+
+@rule column
+
+Die Spalten stehen in der angegebenen Reihenfolge. `SELECT *` übernimmt
+die übertragbaren Attribute und Rollen in effektiver Modellreihenfolge.
+`DISTINCT` entfernt Mehrfachvorkommen derselben Ergebniswerte.
+
+`+alias->*+` wählt die übertragbaren Attribute und Rollen der benannten Quelle.
+Die Kurzform lässt sich mit anderen Spalten kombinieren. Auch hier erscheint
+bei Geometrien eine Zusammenfassung. Identitätsfunktionen auf einwertigen
+Rollen oder Referenzen liefern die Identität des aufgelösten Zielobjekts.
+Ohne erreichbares Ziel ergibt sich NULL. Der direkt selektierte Schlüssel
+bleibt wie geliefert.
+
+=== Quellen und Modellkontext
+
+@rule source
+
+Ist der Klassenname im Modellkontext eindeutig, genügt der Kurzname.
+Bei gleichnamigen Klassen hilft der Name des Topics. Der Punkt gehört zum
+Namen der Deklaration, der Pfeil führt zu einem Mitglied des Objekts.
+
+`USING` ergänzt fehlende Namensteile für genau eine Anweisung. Zwischen
+Kontext und Anweisung steht kein Semikolon. Mit `USING Quartier.Bestand`
+steht `Gebaeude` für `Quartier.Bestand.Gebaeude`. Ein ausdrückliches Topic
+ersetzt das voreingestellte Topic. Fehlt der Name im gewählten Kontext,
+meldet IQL einen Fehler. Das gilt auch für Klassen ohne Objekte.
+Die Auflösung gilt auch für Klassenliterale, Rollennamen mit Qualifikation,
+Kataloge und `VIA`. Bereits gebundene Verweise können Modellgrenzen überschreiten.
+
+Ein vollständig qualifizierter Name behält Vorrang. `Quartier.Bestand.Gebaeude`
+bezeichnet die Klasse auch ausserhalb ihres Kontexts. Ohne Alias dient das letzte
+Namenssegment als Quellenname. `FROM` umfasst die Unterklassen, `ONLY` begrenzt
+die Quelle auf direkte Instanzen. Zulässig sind Klassen, Assoziationen,
+unterstützte Projektionsviews und geklammerte xref:katalog[Katalogbefehle].
+
+@example kontext
+
+=== Projektionsviews
+
+IQL verwendet die gebundene INTERLIS-View im selben Modell. Unterstützt sind
+`PROJECTION OF` über einer Klasse, `ALL OF` und benannte Ableitungen über
+einwertige Pfade zu Attributen. Für die Selektion sind `DEFINED`, `NOT`,
+`AND` und `OR` zulässig. Mehrere Selektionen gelten gemeinsam. Die Selektion
+erfolgt vor EXPAND, Duplikatprüfung, WHERE, Gruppierung und LIMIT.
+Ob die Daten Modellbedingungen wie `UNIQUE` erfüllen, prüft der Validator.
+
+Die Reihenfolge und die sichtbaren Spalten folgen der View. Ein Attribut
+oder eine Rolle der Basisklasse ist nur über eine entsprechende Projektion
+erreichbar. TID, OID, BID, CLASSNAME und Zeileninspektion beziehen sich auf
+das konkrete Basisobjekt. Eine Zelle verweist auf das tatsächlich gelesene
+Attribut, auch bei Navigation zu einem anderen Objekt. ONLY beschränkt die
+Basis auf den exakten Typ. Andere Formationen, View-Vererbung, erweiterte
+Basen und komplexere Ausdrücke führen zu einem Bindungsfehler.
+
+=== Aliase
+
+Im äusseren WHERE dürfen skalare Ausdrücke eindeutige SELECT-Aliase verwenden.
+Objektaliase und Modellpfade haben Vorrang. Die Auflösung geschieht einmal.
+In SELECT sind frühere Spaltenaliase sichtbar, auch aggregierte Ausdrücke.
+Gruppenaggregate können in HAVING geprüft werden. Sie dürfen weder
+verschachtelt noch in WHERE oder GROUP BY verwendet werden. In HAVING
+und ORDER BY haben Ergebnisaliase Vorrang. Elementfilter behalten ihren
+lokalen Kontext. Ein Alias erzeugt kein neues Modellattribut.
+
+Ein Pfadalias behält Typ, Einheit und ursprüngliches Vorkommen. Damit sind
+etwa `AREA(geom)`, `STATE(fl)` und `fl IS MISSING` auf passenden Pfadaliasen
+zulässig. Textsuche und Aufzählungsfunktionen akzeptieren auch berechnete
+Werte des jeweiligen Typs. `STATE` und Transferzustände erfordern einen
+ursprünglichen Pfad. Ein weiterer Schritt mit `+->+` setzt einen
+Objektalias aus `FROM` oder `EXPAND` voraus.

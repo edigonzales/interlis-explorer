@@ -1,0 +1,46 @@
+[[rollen]]
+== Rollen und Assoziationen
+
+Ein einzelnes Vorkommen einer Assoziation heisst auch Link.
+Vom Grundstück aus führt `Eigentuemer` zu den Personen. Der Linkpfad
+`\Eigentuemer` wählt stattdessen die Eigentumslinks aus. `+\Eigentuemer->Prozent+`
+bezeichnet den Anteil am jeweiligen Link. Beim individuellen Link liefert eine
+Rolle den übertragenen Schlüssel des Teilnehmers. Ein implizites Ende verwendet
+die Identität des Trägers.
+
+Ein Link zählt einmal, wenn er sich dem Ausgangsobjekt eindeutig zuordnen
+lässt. Das gilt auch dann, wenn der Schlüssel am anderen Ende fehlt, auf
+kein eindeutiges Objekt oder auf ein Objekt der falschen Klasse verweist. Die Navigation
+zum Teilnehmer zählt nur eindeutig erreichbare, typkompatible Zielvorkommen.
+Mehrere zulässige Links zwischen denselben Objekten bleiben getrennt.
+Die Kardinalität der Assoziation selbst kann daher auch bei einwertigen Rollen
+zu mehreren Links führen.
+
+Bei einer Assoziation mit mehr als zwei Rollen ist die Navigation von
+einem Teilnehmer zu den anderen mehrwertig. Selbst eine Zielrolle mit
+Obergrenze 1 kann für verschiedene Kombinationen der übrigen Teilnehmer
+verschiedene Objekte erreichen. Für diese Fälle eignen sich `EXPAND` oder ein
+Elementaggregat. Auf dem konkreten Link bleibt jedes Rollenende einzeln.
+
+Die Summe der beiden Anteile an Grundstück 42 beträgt 100 Prozent.
+
+@example linksummen
+
+=== Qualifikation und Position
+
+Bei mehreren möglichen Ausgangsrollen bezeichnet `Parzellen[Eigentum]`
+die Ausgangsrolle und die Assoziation ausdrücklich. Nur sichtbare Rollen
+sind zulässig. Nach der Qualifikation darf ein Selektor folgen.
+Ein direkter Linkalias und ein Alias aus `VIA` bezeichnen das konkrete
+Linkvorkommen. Bei einem Linkpfad genügt `EXPAND` ohne `VIA`.
+
+Zwei verschiedene Links zum selben Teilnehmer bleiben verschieden.
+Auch eingebettete Links ohne eigene TID sind vergleichbar. Ein eindeutig
+gewählter Link behält seine Identität, wenn ein Rollenende unaufgelöst ist.
+Liefert ein einwertiger Pfad mehrere Links, ergibt der Vergleich UNKNOWN.
+
+Bei einer geordneten Gegenrolle liefert `AT` die übertragene Position
+auch für Links mit unauflösbarem Ziel. Einzelzugriffe mit `FIRST`, einem Index oder `LAST` verwenden diese Position. Ein Link ohne
+Position steht bei `EXPAND` am Schluss. Bei gleicher Position
+mehrerer Links liefert der Einzelzugriff INVALID. Bei einer n-ären
+Assoziation gibt die Ausgangsrolle allein keine Reihenfolge vor.

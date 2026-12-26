@@ -1,0 +1,83 @@
+[[pfade]]
+== Pfade und Objektidentität
+
+@rule path
+
+@rule step
+
+Ein Pfeil führt zu einem Attribut, einem Strukturelement oder einer Rolle.
+Der Weg vom Eingang über die Rolle `Haus` erreicht das Gebäude. Der Schritt
+`Anschrift` führt dagegen zu einem eingebetteten Wert.
+
+@example adresse
+
+=== Von der Struktur zum übergeordneten Objekt
+
+`PARENT` führt von einer eingebetteten Struktur eine Ebene zurück. Bei einer
+Adresse im Quartier ist das der Eingang. Diese Regel gilt auch für Elemente
+einer LIST oder BAG und für einzelne Listenpositionen. Im Elementfilter sind
+`PARENT` und `+THIS->PARENT+` gleichwertig. Bei verschachtelten Strukturen
+führt `+PARENT->PARENT+` zwei Ebenen zurück.
+
+Für ein Strukturelement `d` des Objekts `i` liefern die Pfade `+d->PARENT->code+` und `+i->code+` denselben Wert.
+Fehlt bei `LEFT EXPAND` ein passendes Element, bleibt `+i->code+` verfügbar.
+Über `d` ist das Objekt in diesem Fall unerreichbar.
+
+Der Pfad `+d->PARENT->code+` liefert dann `NULL` ohne Herkunftsangabe.
+Dasselbe gilt bei einer fehlenden Listenposition.
+
+Bei der Prüfung mit `DEFINED` unterscheiden sich die beiden Fälle.
+
+* Ohne Treffer bei `LEFT EXPAND` ergibt `+DEFINED(d->PARENT->code)+` den Wert `UNKNOWN`.
+* Fehlt die dritte Listenposition, ergibt `+DEFINED(i->details[3]->PARENT->code)+` den Wert `FALSE`.
+
+Bei einer Projektionsview führt der Rückweg zum tatsächlichen Objekt, das
+die Struktur enthält. Der Rückweg endet bei einem Klassenobjekt oder einem
+Assoziationsvorkommen. Rollen und Referenzen führen zu eigenständigen
+Objekten. Bei einer Struktur im Zielobjekt führt `PARENT` zu diesem Ziel.
+Ein Index oder Filter direkt an `PARENT` ist unzulässig.
+
+Die Grossschreibung ist verbindlich. In `+d->PARENT->parent->title+` ist
+`parent` eine gewöhnliche Rolle. Ein Alias namens `PARENT` hat am Pfadanfang
+Vorrang. Im Strukturfilter bleibt der Rückweg über `+THIS->PARENT+` möglich.
+
+=== Identität
+
+`TID` gibt die Transferkennung, `OID` die Objektkennung und `BID` die
+Basketkennung des aufgelösten Objekts zurück. `CLASSNAME` liefert den
+qualifizierten konkreten Typ. Ein eingebetteter Link erhält keine künstliche Kennung.
+
+@rule identity
+
+`==` prüft, ob zwei Pfade dasselbe Objekt erreichen. `<>` und `!=` prüfen,
+ob sie verschiedene Objekte erreichen.
+
+Fehlt ein Ziel oder ist es ungültig, nicht eindeutig auflösbar oder
+typfremd, liefern beide Vergleiche UNKNOWN. Das gilt auch bei zwei
+identischen unaufgelösten Schlüsseln. `NOT` erhält UNKNOWN. Mit `STATE`
+lässt sich die Ursache am Originalpfad untersuchen.
+
+Der Ausdruck `+TID(e->Haus) == "g2"+` vergleicht die Transferkennung mit einem Text. Die Objektauflösung berücksichtigt den Basketkontext.
+
+=== Konkrete Klassen prüfen
+
+`o IS OF Klasse` schliesst Unterklassen ein, `o IS OF ONLY Klasse` trifft
+genau die genannte Klasse. Auch einwertige Rollen, Referenzen und Aliase
+von Assoziationen sind zulässig. Ohne erreichbares Ziel ist auch
+`IS NOT OF` unbekannt. Kurznamen müssen in der zum Pfad passenden
+Vererbungshierarchie eindeutig sein. Die Prüfung schränkt die Zeilen ein,
+der statische Typ des Pfades bleibt gleich.
+
+@example klasse
+
+=== Klassenwerte
+
+`INTERLIS.myClass(objekt)` liefert den tatsächlichen Typ des Objekts oder
+der Struktur. Im Cursor erscheint der voll qualifizierte Name als Text.
+In Ausdrücken ist der Klassenwert typisiert. Der Ausdruck
+`INTERLIS.myClass(THIS) == >Wohnhaus` prüft auf exakte Gleichheit. Mit
+`INTERLIS.isOfClass(THIS, >Wohnhaus)` sind auch Unterklassen enthalten.
+`INTERLIS.isSubClass` vergleicht zwei Klassenwerte einschliesslich Identität.
+Bei Mehrdeutigkeit hilft der Topicname wie in `>Bestand.Wohnhaus` oder
+der vollständige Name nach `>`. Ein fehlendes Navigationsziel ergibt UNKNOWN.
+`CLASSNAME` bleibt für Textausgaben und Textvergleiche verfügbar.

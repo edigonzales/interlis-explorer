@@ -1,0 +1,94 @@
+= IQL – Sprachreferenz
+:doctype: book
+:version-label: IQL-Version
+:revnumber: @project-version@
+:revdate: Stand der Sprachreferenz vom @reference-date@
+:lang: de
+:table-caption: Tabelle
+:figure-caption: Abbildung
+
+ifdef::backend-html5[]
+[.iql-revision]
+{version-label} {revnumber} +
+{revdate}
+endif::[]
+
+[[index]]
+== Geltung und Aufbau
+
+Mit IQL lassen sich die Objekte einer INTERLIS-Lieferung abfragen. Das zugehörige Modell legt fest, welche Klassen, Attribute und Rollen zur Verfügung stehen.
+Eine Abfrage kann die Klasse eines Objekts prüfen, Rollen verfolgen und für jedes
+Element einer Sammlung eine Ergebniszeile erzeugen. Das Ergebnis ist eine geordnete Folge
+von Zeilen mit benannten, typisierten Spalten.
+
+=== So liest man die Referenz
+
+* Wer ein Schlüsselwort kennt, findet die Schreibweise in der xref:grammatik[Grammatik] oder im xref:funktionen[Funktionsindex].
+* Wer vom Datenmodell ausgeht, beginnt beim Kapitel xref:begriffe[Vom INTERLIS-Modell zur IQL-Abfrage].
+* Alle vollständigen Abfragen verwenden dasselbe xref:quartier[Quartier]. Die Tabellen darunter zeigen die erwarteten Werte in Ergebnisreihenfolge.
+
+=== Geltungsbereich
+
+Die EBNF legt den Satzbau fest. Die Regeln für Namensbindung, Typen,
+Kardinalitäten und Auswertung schränken die syntaktisch möglichen Formen ein.
+Ein syntaktisch gültiger Pfad kann etwa in einer einzelnen Ergebnisspalte
+unzulässig sein, wenn er mehrere Werte erreicht. Beispiele illustrieren die Regeln.
+Wie der Explorer von einem Wert zum ursprünglichen Objekt führt, erklärt
+das Kapitel xref:herkunft[Herkunft der Abfrageergebnisse].
+
+IQL unterstützt Modelle in INTERLIS 2.3 und 2.4. Das Modell bestimmt unter anderem die geerbten Attribute, Einheiten
+und Rollen. Die Darstellung in einem bestimmten Editor gehört nicht zur Sprache.
+Beliebige externe INTERLIS-Funktionen und der Objektmengenausdruck
+`ALL(Klasse)` gehören nicht zu IQL. Für die formale Prüfung von
+Modellbedingungen bleibt der Validator zuständig.
+
+=== Aufbau einer Anweisung
+
+.Anweisung mit optionalem Modellkontext
+@rule statement
+
+Eine Anweisung wertet entweder eine Objekt- oder Katalogabfrage aus oder liefert
+direkt eine Modellübersicht beziehungsweise ein Datenprofil. Ein abschliessendes
+Semikolon ist optional. Das Präfix `USING` gilt nur für diese Anweisung.
+
+ifdef::backend-html5[]
+=== Dateien
+
+link:iql.ebnf[EBNF] · link:Quartier.ili[Modell] · link:quartier.xtf[Transferdaten]
+endif::[]
+
+include::quartier.adoc[]
+
+include::begriffe.adoc[]
+
+include::lexik.adoc[]
+
+include::abfrage.adoc[]
+
+include::pfade.adoc[]
+
+include::sammlungen.adoc[]
+
+include::rollen.adoc[]
+
+include::ausdruecke.adoc[]
+
+include::werte.adoc[]
+
+include::enum.adoc[]
+
+include::zahlen.adoc[]
+
+include::text.adoc[]
+
+include::gruppen.adoc[]
+
+include::raum.adoc[]
+
+include::katalog.adoc[]
+
+include::herkunft.adoc[]
+
+include::funktionen.adoc[]
+
+include::grammatik.adoc[]

@@ -1,0 +1,70 @@
+[[werte]]
+== Wertzustände
+
+[options="header"]
+|===
+| Frage | Prüfung
+| Ist der Modellwert oder das Ergebnis definiert? | `DEFINED(x)`
+| Wie wurde das Attribut übertragen? | `STATE(x)`
+| Ist eine Bedingung unentscheidbar? | `Regel IS UNKNOWN`
+| Welche Objekte erfüllen eine Regel nicht eindeutig? | `Regel IS NOT TRUE`
+|===
+
+`THIS` bezeichnet das aktuelle Objekt von FROM, auch nach EXPAND.
+In Elementfiltern, ALL und EXISTS wechselt es zum lokalen Element oder
+zur lokalen Quelle. Äussere Objekte bleiben über ihren Alias erreichbar.
+
+`x == UNDEFINED` entspricht `NOT(DEFINED(x))`, `x != UNDEFINED` und
+`x <> UNDEFINED` entsprechen `DEFINED(x)`. Nur `x IS UNDEFINED` prüft
+den expliziten Transferzustand. Bei einem fehlenden Feld oder einem leeren Text ist
+diese Prüfung falsch und `NOT(DEFINED(x))` wahr.
+
+Bei einem berechneten Skalar prüft `DEFINED(ausdruck)` das Ergebnis.
+NULL und leerer Text ergeben FALSE. Null als Zahl, #false und Text mit
+Leerzeichen ergeben TRUE. Das gilt auch für Aggregate und Katalogspalten.
+Eine Division durch null und ein unbekanntes Prädikat liefern `NULL`.
+Dasselbe gilt für `CASE`, wenn keine Bedingung zutrifft und `ELSE` fehlt. Die Ursache untersucht man am Originalpfad.
+Diagnosen wie Präzisions- und Projektionsfehler bleiben erhalten.
+
+@example zustand
+
+Für die Scheune fehlt die Höhe. Ob sie höher als zehn Meter ist, lässt sich
+daher nicht entscheiden.
+
+@example wahrheit
+
+Bei einem ursprünglichen Modellpfad oder seinem Alias prüft
+`DEFINED(x)` den ganzen Pfad. Ein fehlendes oder explizit undefiniertes
+Glied und ein leerer TEXT ergeben FALSE. Ein fehlerhafter Wert oder ein
+unauflösbarer oder typfremder Verweis ergibt unbekannt. `NOT(DEFINED(x))`
+negiert diese Prüfung dreiwertig. Die folgenden fünf Tests beziehen sich
+jeweils auf den letzten Schritt.
+
+[options="header"]
+|===
+| Prädikat | Bedeutung am letzten Pfadschritt
+| `IS MISSING` | Das Objekt ist erreichbar, das Feld fehlt in der Lieferung. Bei Rollen fehlt ein entsprechender Link.
+| `IS UNDEFINED` | Das Transferfeld ist explizit undefiniert.
+| `IS INVALID` | Darstellungsfehler, ungültige Ordnungsposition, unmögliches Kalenderdatum oder mehrere Enden an einer einwertigen Rolle
+| `IS UNRESOLVED` | Für den Einzelverweis fehlt ein eindeutiger Identitätstreffer im zulässigen Basketkontext. Das funktioniert auch für ANYCLASS.
+| `IS INCOMPATIBLE` | Die Identität ist eindeutig, die Zielklasse passt nicht zum Verweis.
+|===
+
+Ist bereits das übergeordnete Objekt unerreichbar, ist das Ergebnis des Tests unbekannt,
+auch bei IS NOT. Vergleiche mit SQL-NULL sind ebenfalls unbekannt. WHERE
+übernimmt nur TRUE. NOT, AND und OR folgen der dreiwertigen SQL-Logik.
+Nur Einzelverweise und einzelne Rollenenden erlauben die beiden Zieltests.
+Ein fehlender Fremdschlüssel, ein nicht projizierbarer Kreisbogen und ein
+Wert ausserhalb eines Modellbereichs haben unterschiedliche Ursachen.
+Der Validator entscheidet über fachliche Modellverletzungen.
+
+`STATE(path)` liefert den Zustand eines Attributs, einer Rolle oder einer
+Position als Text. Neben den fünf Zuständen der Tabelle gibt es `VALUE` für
+vorhandene Werte, `UNKNOWN` für unerreichbare übergeordnete Objekte und `PROJECTION_ERROR`
+für eine gescheiterte Geometrieprojektion. Ein Darstellungsfehler hat
+Vorrang vor einem Projektionsfehler. `STATE` bezeichnet den Zustand des
+Pfades selbst. Bei einer mehrwertigen Rolle bedeutet `MISSING`, dass
+kein Link vorliegt. Ein Link mit fehlerhaftem Ziel lässt sich am
+einzelnen Assoziationsobjekt prüfen.
+
+Ein leerer Ergebniswert allein zeigt die Ursache nicht. `STATE` am ursprünglichen Pfad gibt darüber Auskunft.

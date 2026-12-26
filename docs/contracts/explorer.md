@@ -4,7 +4,7 @@ Der Explorer bindet eine lokale DuckDB-Datei an einen unveränderlichen
 `TransferPlan`. Die Anwendung kann Plan und Reader liefern oder den
 gemeinsamen Host für eine lokale XTF-Datei verwenden. Die
 [Java-Anleitung](../usage/explorer-sdk.md) beschreibt den Lebenszyklus,
-die [Sprachreferenz](../usage/iql.md) die Abfragesemantik.
+die [Sprachreferenz](../iql/index.adoc) die Abfragesemantik.
 
 ## Modulgrenzen
 
@@ -381,7 +381,7 @@ Gebundene Ausdrücke vergleichen Deklarationsidentitäten. Verschiedene
 Schreibweisen derselben Deklaration können damit denselben Filter oder
 Gruppierungsschlüssel bezeichnen. Diagnosen und Ersetzungen verwenden
 die ursprünglichen UTF-16-Bereiche. Die Ergänzung um `Topic.Name` ist
-additiv. IQL 2, Java-Signaturen, Diagnosecodes und Projektionsversion 4
+additiv. IQL, Java-Signaturen, Diagnosecodes und Projektionsversion 4
 bleiben unverändert. Die Auflösung benötigt keine weiteren Speicherdaten.
 
 ## Modellübersichten
@@ -417,10 +417,12 @@ Der Katalog serialisiert höchstens die angeforderte Anzahl Zeilen
 und eine weitere Zeile zur Kürzungserkennung. Das Speicherformat und
 die Projektionsversion 4 bleiben unverändert.
 
-## IQL 2
+## IQL
 
-Die [Sprachreferenz](../usage/iql.md) definiert die inkompatible
-Ausdruckssyntax ab IQL 2. Gespeicherte IQL-Texte müssen migriert werden.
+Die [Sprachreferenz](../iql/index.adoc) definiert die Ausdruckssyntax.
+Die interne Vertragsversion 2 kennzeichnet den inkompatiblen Syntaxwechsel.
+Die [SDK-Dokumentation](../usage/explorer-sdk.md#herkunft-der-abfrageergebnisse)
+beschreibt die Herkunft von Zeilen und Zellen.
 Die Java-Schnittstellen, Projektionen der Version 4 und das native SQL
 bleiben beim Sprachwechsel unverändert.
 
@@ -433,7 +435,7 @@ Katalogzeilen und berechnete Zellen haben keine künstliche Transferherkunft.
 
 Die inkompatible Änderung betrifft ausschliesslich die IQL-Sprache.
 Es gibt keine neue veröffentlichte Java-, Compiler-, Transfer- oder
-Validatorvertragsversion. IQL 2 verwendet die Modellsemantik des
+Validatorvertragsversion. IQL verwendet die Modellsemantik des
 übergebenen Plans für INTERLIS 2.3 und 2.4.
 
 Der Binder verweist bei Aliasen auf den bereits typisierten Ausdruck.
@@ -448,7 +450,7 @@ Ergebnisskala von 18. Division durch null liefert NULL.
 Die Aliasauflösung erhält den gebundenen Pfad für Operationen mit
 Transferherkunft. Wertfunktionen prüfen den effektiven Ergebnistyp.
 Elementfilter und unabhängige Quellen behalten ihren eigenen Namensraum.
-Die Erweiterung betrifft IQL 2 und lässt die veröffentlichten Java-Verträge
+Die Erweiterung betrifft IQL und lässt die veröffentlichten Java-Verträge
 und die Projektionsversion 4 unverändert.
 
 EXISTS und ALL binden Auswahl und anschliessende WHERE-Prüfung
@@ -500,7 +502,7 @@ unabhängig. Bei vorhandenen Elementen beziehen sich `occurrence(column)` und
 `sourceValue(column)` direkter Originalwerte auf den erreichten Besitzerpfad.
 Die Navigation erfordert keine zusätzliche Abfrage pro Zeile.
 
-Die Erweiterungen sind additiv in IQL 2. Öffentliche Java-Signaturen,
+Die Erweiterungen sind additiv in IQL. Öffentliche Java-Signaturen,
 Diagnosecodes, Compilerregeln, Store-Format und Projektionsversion 4
 bleiben unverändert.
 

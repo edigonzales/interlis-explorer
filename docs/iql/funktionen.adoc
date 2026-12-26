@@ -1,0 +1,59 @@
+[[funktionen]]
+== Funktionsindex
+
+[cols="4,5,2",options="header"]
+|===
+| Funktion | Verwendung |Kapitel
+| `TID`, `OID`, `BID`, `CLASSNAME` | Identität und konkrete Klasse des aufgelösten Objekts |xref:pfade[Regeln]
+| `INTERLIS.myClass`, `INTERLIS.isOfClass`, `INTERLIS.isSubClass` | Klassenwerte und Vererbung |xref:pfade[Regeln]
+| `INTERLIS.len`, `INTERLIS.lenM`, `INTERLIS.trim`, `INTERLIS.trimM` | Kanonische Textlänge und äussere Leerzeichen |xref:text[Regeln]
+| `INTERLIS.isEnumSubVal`, `INTERLIS.inEnumRange` | Untergeordnete Werte und Bereiche einschliesslich beider Grenzen |xref:enum[Regeln]
+| `INTERLIS.convertUnit`, `CONVERT_UNIT` | Umrechnung mit kontextabhängiger oder expliziter Zieleinheit |xref:zahlen[Regeln]
+| `STATE`, `DEFINED` | Zustand eines Pfads abfragen oder prüfen, ob ein Wert definiert ist |xref:werte[Regeln]
+| `EXISTS`, `ALL` | Einen Treffer suchen bzw. alle ausgewählten Elemente prüfen |xref:sammlungen[Regeln]
+| `ELEMENT_COUNT`, `INTERLIS.elementCount`, `INTERLIS.objectCount` | Vorkommen, Strukturen bzw. vollständig bekannte Rollenziele zählen |xref:sammlungen[Regeln]
+| `ELEMENT_MIN`, `ELEMENT_MAX`, `ELEMENT_SUM`, `ELEMENT_AVG` | Pro Ausgangsobjekt über einen Sammlungsschritt aggregieren |xref:sammlungen[Regeln]
+| `COUNT`, `COUNT_IF`, `MIN`, `MAX`, `SUM`, `AVG` | Ergebniszeilen gruppenweise auswerten |xref:gruppen[Regeln]
+| `ENUM_ROOT`, `ENUM_NAME`, `ENUM_PARENT`, `ENUM_LEVEL`, `ENUM_DEPTH`, `ENUM_ORDER` | Aufzählungshierarchie und Modellposition |xref:enum[Regeln]
+| `ABS`, `ROUND` | Betrag und Rundung |xref:zahlen[Regeln]
+| `COALESCE` | Erster Wert ungleich NULL |xref:ausdruecke[Regeln]
+| `DATE`, `YEAR`, `MONTH`, `DAY` | Datum und Kalenderbestandteile |xref:text[Regeln]
+| `IS_DUPLICATE` | Doppelte Schlüssel |xref:katalog[Regeln]
+| `CONTAINS`, `STARTS_WITH` | Textsuche |xref:text[Regeln]
+| `GEOMETRY`, `AREA`, `LENGTH`, `DISTANCE` | Geometrieprojektion und Messungen |xref:raum[Regeln]
+| `INTERSECTS`, `WITHIN`, `DISJOINT`, `WITHIN_DISTANCE` | Räumliche Beziehungen und Umkreissuche |xref:raum[Regeln]
+|===
+
+=== Signaturen und Ergebnistypen
+
+Die xref:grammatik[Grammatik] enthält die vollständigen Aufrufformen.
+Die Kürzel in den folgenden Signaturen geben den Typ des Arguments an.
+Ein Skalar hat genau einen Wert oder NULL. Ein Pfad kann je nach Funktion
+ein Objekt, eine Sammlung oder einen einzelnen Modellwert bezeichnen.
+
+[cols="3,4",options="header"]
+|===
+|Aufruf |Ergebnis
+|TID, OID, BID, CLASSNAME (Objektpfad) |Kennung bzw. Klassenname als Text
+|INTERLIS.myClass(Instanz) |Klassenwert
+|INTERLIS.isOfClass(Instanz, Klasse), INTERLIS.isSubClass(Klasse, Klasse) |Wahrheitswert
+|INTERLIS.len(Text), INTERLIS.lenM(Text) |Zeichenanzahl
+|INTERLIS.trim(Text), INTERLIS.trimM(Text) |Text
+|INTERLIS.isEnumSubVal(Wert, Knoten), INTERLIS.inEnumRange(Wert, Anfang, Ende) |Wahrheitswert
+|INTERLIS.convertUnit(Zahl), CONVERT_UNIT(Zahl, Einheit) |Zahl in der Zieleinheit
+|STATE(Pfad), DEFINED(Wert) |Zustand als Text bzw. Wahrheitswert
+|EXISTS, ALL |Wahrheitswert über die ausgewählten Vorkommen
+|ELEMENT_COUNT, INTERLIS.elementCount, INTERLIS.objectCount |Anzahl pro Ausgangsobjekt
+|MIN, MAX, ELEMENT_MIN, ELEMENT_MAX |Extremwert im Typ des Arguments
+|SUM, AVG, ELEMENT_SUM, ELEMENT_AVG |Zahl mit der Einheit des Arguments
+|COUNT, COUNT_IF |Ganzzahl pro Gruppe
+|ENUM_ROOT, ENUM_NAME, ENUM_PARENT, ENUM_LEVEL |Text ohne Raute
+|ENUM_ORDER, ENUM_DEPTH |Position bzw. Tiefe als Ganzzahl
+|ABS(Zahl), ROUND(Zahl [, Stellen]) |Zahl mit unveränderter Einheit
+|COALESCE(Wert, Wert, …) |Gemeinsamer Skalartyp
+|DATE(Zeitstempel), YEAR, MONTH, DAY |Datum bzw. ganzzahliger Kalenderbestandteil
+|CONTAINS, STARTS_WITH (Text, Suchtext), IS_DUPLICATE(Pfad, …) |Wahrheitswert
+|GEOMETRY(Pfad) |Native Geometrie
+|AREA, LENGTH, DISTANCE |Messwert in Quadratmetern bzw. Metern
+|INTERSECTS, WITHIN, DISJOINT, WITHIN_DISTANCE |Räumlicher Wahrheitswert
+|===

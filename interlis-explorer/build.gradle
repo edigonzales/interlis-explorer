@@ -13,8 +13,26 @@ dependencies {
     implementation 'org.duckdb:duckdb_jdbc:2.0.1.0'
 }
 
+// Only provision the extension when explicitly requested, never during normal SDK tests.
+tasks.register('installIqlSpatial', JavaExec) {
+    group = 'documentation'
+    description = 'Install and load DuckDB Spatial with the SDK JDBC driver.'
+    classpath = configurations.runtimeClasspath.filter { it.name.startsWith('duckdb_jdbc-') }
+    mainClass = rootProject.file('tools/InstallIqlSpatial.java').absolutePath
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
 tasks.named('test') {
     inputs.dir(rootProject.file('testdata/reference/iox')).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.file('docs/iql/iql.ebnf'), rootProject.file('docs/iql/funktionen.adoc'))
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    def examples = layout.buildDirectory.dir('iql-examples').get().asFile
+    outputs.dir(examples)
+    systemProperty 'iql.examples', examples.absolutePath
+    doFirst {
+        examples.deleteDir()
+        examples.mkdirs()
+    }
     jvmArgs '--enable-native-access=duckdb.jdbc'
     systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
 }

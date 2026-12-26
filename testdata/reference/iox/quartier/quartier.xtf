@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns="urn:quartier"
+            xmlns:g="http://www.interlis.ch/geometry/1.0">
+  <i:headersection>
+    <i:models><i:model>Quartier</i:model></i:models>
+    <i:sender>IQL</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Bestand i:bid="b1">
+      <Grundstueck i:tid="p1">
+        <Nummer>42</Nummer>
+        <Grenze><g:surface><g:exterior><g:polyline>
+          <g:coord><g:c1>2600000.00</g:c1><g:c2>1200000.00</g:c2></g:coord>
+          <g:coord><g:c1>2600050.00</g:c1><g:c2>1200000.00</g:c2></g:coord>
+          <g:coord><g:c1>2600050.00</g:c1><g:c2>1200050.00</g:c2></g:coord>
+          <g:coord><g:c1>2600000.00</g:c1><g:c2>1200050.00</g:c2></g:coord>
+          <g:coord><g:c1>2600000.00</g:c1><g:c2>1200000.00</g:c2></g:coord>
+        </g:polyline></g:exterior></g:surface></Grenze>
+        <Fussweg><g:polyline>
+          <g:coord><g:c1>2600000.00</g:c1><g:c2>1200000.00</g:c2></g:coord>
+          <g:coord><g:c1>2600020.00</g:c1><g:c2>1200000.00</g:c2></g:coord>
+          <g:coord><g:c1>2600020.00</g:c1><g:c2>1200020.00</g:c2></g:coord>
+        </g:polyline></Fussweg>
+      </Grundstueck>
+      <Person i:tid="a1"><Name>Lea</Name></Person>
+      <Person i:tid="a2"><Name>Jan</Name></Person>
+      <Eigentum i:tid="t1"><Parzellen i:ref="p1"/><Eigentuemer i:ref="a1"/><Prozent>60</Prozent></Eigentum>
+      <Eigentum i:tid="t2"><Parzellen i:ref="p1"/><Eigentuemer i:ref="a2"/><Prozent>40</Prozent></Eigentum>
+      <Gebaeude i:tid="g1">
+        <Name>Scheune</Name><Baujahr>1910</Baujahr><Zustand>leer</Zustand>
+      </Gebaeude>
+      <Wohnhaus i:tid="g2">
+        <Name>Linde</Name><Baujahr>1970</Baujahr><Hoehe>9.5</Hoehe><Zustand>genutzt.gut</Zustand>
+        <Arbeiten>1992</Arbeiten><Arbeiten>2018</Arbeiten>
+        <Standort><g:coord><g:c1>2600020.00</g:c1><g:c2>1200020.00</g:c2></g:coord></Standort>
+        <Wohnungen>4</Wohnungen>
+      </Wohnhaus>
+      <Wohnhaus i:tid="g3">
+        <Name>Hof</Name><Baujahr>2020</Baujahr><Hoehe>12.0</Hoehe><Zustand>neu</Zustand>
+        <Standort><g:coord><g:c1>2600050.00</g:c1><g:c2>1200020.00</g:c2></g:coord></Standort>
+        <Wohnungen>8</Wohnungen>
+      </Wohnhaus>
+      <Eingang i:tid="e1">
+        <Anschrift><Adresse><Strasse>Rainweg</Strasse><Nummer>1</Nummer></Adresse></Anschrift>
+        <Haus i:ref="g2"/>
+      </Eingang>
+      <Eingang i:tid="e2">
+        <Anschrift><Adresse><Strasse>Rainweg</Strasse><Nummer>3</Nummer></Adresse></Anschrift>
+        <Haus i:ref="g3"/>
+      </Eingang>
+      <Eingang i:tid="e3">
+        <Anschrift><Adresse><Strasse>Rainweg</Strasse><Nummer>5</Nummer></Adresse></Anschrift>
+        <Haus i:ref="g3"/>
+      </Eingang>
+    </Bestand>
+  </i:datasection>
+</i:transfer>

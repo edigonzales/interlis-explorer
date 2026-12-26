@@ -207,7 +207,7 @@ final class IqlSyntax {
     }
 
     private static Iql.QueryException replace(int start, int end, String replacement) {
-        String hint = "Use " + replacement + " in IQL 2";
+        String hint = "Use " + replacement + " in IQL";
         var edit = new Iql.TextEdit(start, end, replacement);
         return new Iql.QueryException(Iql.Code.SYNTAX, hint, start, end,
                 List.of(new Iql.Correction(hint, List.of(edit))));

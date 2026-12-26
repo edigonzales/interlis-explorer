@@ -1,0 +1,67 @@
+[[zahlen]]
+== Zahlen, Einheiten und Koordinaten
+
+Der Index einer Koordinate bezeichnet die Achse. Bei `Standort` im Quartier
+liefert `Standort[1]` die Ostkoordinate und `Standort[2]` die Nordkoordinate.
+Der Index 3 ist nur bei einem dreidimensionalen COORD-Typ zulässig. MULTICOORD, FIRST und LAST sind hier unzulässig.
+Der Transferplan unterstützt zwei- und dreidimensionale Koordinaten.
+Der Wert ist eine exakte Zahl mit dem Bereich und Bezugssystem der Achse.
+Die vollständige Originalkoordinate bleibt im Explorer verfügbar.
+Numerische Literale und Parameter erlauben eine Einheit, etwa
+`Flaechenmass > :minimum [Units.m2]`. Bei einer Einheit im Topic ist auch
+`Data.lm` als Bindungsname in `1 [Data.lm]` oder `CONVERT_UNIT(length, Data.lm)`
+zulässig. Bei einem einfachen Kürzel hat die modellweite Einheit des
+gewählten Modells Vorrang. Sonst muss das Kürzel eindeutig sein.
+Der Radius von WITHIN_DISTANCE verwendet
+Meter. Positionen, LIMIT und Rundungsstellen bleiben einheitenlos.
+
+Zahlen werden dezimal und unabhängig vom Modellbereich verglichen,
+sortiert und gruppiert. `5.10` und `5.1` sind numerisch gleich. Die
+ursprüngliche Schreibweise bleibt erhalten. Die normalisierte Darstellung ist auf
+65’536 für die Summe aus Präzision und absoluter Skala begrenzt.
+Zwei Zahlenattribute brauchen dieselbe Einheit, denselben Bezugsrahmen
+einschliesslich Achse, dieselbe Richtung und Zirkularität. Es gibt keine
+automatische Einheitenumrechnung. Literale stehen in der Einheit des Feldes.
+
+Nur für den Hof ist eine Höhe von mehr als zehn Metern erfasst. Die Einheit steht in eckigen Klammern.
+
+@example einheit
+
+=== Einheiten explizit umrechnen
+
+`INTERLIS.convertUnit(x)` übernimmt die Einheit des direkten Gegenübers
+im Vergleich, auf beiden Seiten des Operators. Ein Zahlenliteral ohne
+Einheit belässt die Einheit von x. Sind beide Operanden kontextabhängig,
+lässt sich die Zieleinheit nicht bestimmen. `CONVERT_UNIT(x, Einheit)` legt
+sie ausdrücklich fest. Das gilt auch für Berechnungen wie `ROUND(CONVERT_UNIT(SUM(AREA(Geometrie)), Units.ha), 2)`.
+Das Ergebnis trägt die Zieleinheit. Meter und Quadratmeter der
+Geometriemessungen folgen denselben Regeln.
+
+Die Umrechnung benötigt konkrete, numerisch definierte Einheiten gleicher
+Dimension. Funktionale Einheiten, Richtungen und Achsen mit Bezugssystem
+sind ausgeschlossen. Die Umrechnung kürzt die Faktoren vor der Rechnung.
+Die Dezimalgrenzen gelten auch für Faktoren und Zwischenergebnisse.
+Fehlende Werte bleiben NULL.
+
+=== Rechnen mit Einheiten
+
+Addition und Subtraktion werden von links nach rechts ausgewertet.
+Klammern ändern die Reihenfolge. Die Operanden brauchen kompatible
+Einheiten wie beim Vergleich. Unqualifizierte Zahlenliterale und Zahlenparameter stehen
+in der Einheit des anderen Operanden. `ABS` berechnet den Betrag.
+`ROUND(x)` rundet auf ganze Zahlen, `ROUND(x, n)` auf n Nachkommastellen
+(−19 bis 18, negative Stellen links vom Dezimalpunkt). Bei halbem Abstand
+wird von null weg gerundet. Die Rechenoperationen behalten die Einheit,
+geben NULL für fehlende Operanden zurück und verwenden DECIMAL(38,18).
+Wie bei SUM führt eine Überschreitung zur Diagnose PRECISION.
+
+Multiplikation und Division binden stärker als Addition und Subtraktion.
+IQL rechnet mit DECIMAL(38,18) und rundet halbe Schritte weg von null.
+Eine Division durch null liefert NULL. Die Multiplikation mit einer
+dimensionslosen Zahl und die Division durch eine solche Zahl erhalten
+die Einheit. Der Quotient gleichartiger Grössen ist dimensionslos.
+Weitere zusammengesetzte Einheiten sind ausgeschlossen.
+
+=== Ostkoordinate der Linde
+
+@example raum

@@ -1,0 +1,56 @@
+[[ausdruecke]]
+== Ausdrücke und Vergleiche
+
+Den höchsten Vorrang haben Klammern und Funktionsaufrufe. Es folgen Multiplikation
+und Division, Addition und Subtraktion, Vergleichs- und Zustandstests,
+Wahrheitstests, `AND`, `OR` und schliesslich `+=>+`. `NOT` verlangt einen
+geklammerten Ausdruck. `==` vergleicht auf Gleichheit, `!=` und `<>`
+auf Ungleichheit. Die Ordnungsoperatoren benötigen vergleichbare Typen.
+
+@rule condition
+
+@rule membership
+
+`IN` prüft die Zugehörigkeit zu einer nichtleeren Liste typkompatibler
+Literale oder zu einem Aufzählungszweig. `BETWEEN` schliesst beide Grenzen ein.
+`NOT IN` und `NOT BETWEEN` kehren wahr und falsch um.
+Ein unbekanntes Ergebnis bleibt unbekannt.
+
+Für das Baujahr 1970 ergibt die Differenz zum Jahr 2025 ein Alter von 55 Jahren.
+
+@example rechnung
+
+=== Wahrheitswerte
+
+Bedingungen lassen sich auswählen, gruppieren und sortieren. Klammern
+bestimmen die Auswertung. Ohne Klammern bindet Arithmetik vor Vergleichen,
+danach folgen NOT, AND und OR. Ein Vergleich mit einem fehlenden Wert
+ergibt UNKNOWN. Die berechnete Spalte enthält dann SQL-NULL. Zum Beispiel
+ergibt FALSE AND UNKNOWN den Wert FALSE und TRUE OR UNKNOWN den Wert TRUE.
+
+Wahrheitstests wie `(count > 0) IS NOT TRUE` ergeben immer wahr oder falsch.
+UNKNOWN erfasst ein unbekanntes boolesches Resultat. `+A => B+` bedeutet
+`NOT(A) OR B` und bindet schwächer als OR. Weitere Implikationen
+benötigen Klammern.
+
+`NOT(UNKNOWN)` ist UNKNOWN. Bei `AND` dominiert FALSE und bei `OR` dominiert
+TRUE. Ist der Ausgang ohne den unbekannten Operanden nicht bestimmbar, bleibt
+er UNKNOWN. Für `IS TRUE`, `IS FALSE` und `IS UNKNOWN` ist nur der jeweils
+genannte Fall wahr.
+
+=== Fallunterscheidung
+
+@rule decision
+
+`CASE WHEN count > 5 THEN "gross" ELSE "klein" END` verwendet das Ergebnis
+der ersten wahren Bedingung. Falsch und unbekannt führen zum nächsten
+Zweig. Ohne Treffer und ELSE ist das Resultat NULL. Alle Ergebnisse müssen
+typ- und einheitenverträglich sein. Das Resultat ist ein berechneter Skalar.
+
+`COALESCE(count, 0)` liefert den ersten von SQL-NULL verschiedenen Skalar.
+Der Aufruf verlangt mindestens zwei Argumente. Alle müssen typkompatibel sein. Es gelten die
+Einheits- und Aufzählungsregeln des Vergleichs. Sind alle Argumente NULL,
+ist auch das Ergebnis NULL. Die berechnete Spalte hat kein eigenes
+Transfervorkommen. Die Ursache eines fehlenden Wertes lässt sich mit `STATE` am ursprünglichen Pfad prüfen.
+
+@example fall

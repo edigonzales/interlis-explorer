@@ -1,0 +1,20 @@
+// The documentation toolchain is only required for the explicit handbook build.
+def work = layout.buildDirectory.dir('iql')
+def python = providers.gradleProperty('iqlPython').getOrElse('python3')
+def biblios = file(providers.gradleProperty('bibliosJar')
+        .getOrElse('../thoth/thoth-biblios/build/libs/thoth-biblios-0.0.1-SNAPSHOT-all.jar'))
+
+tasks.register('iqlDiagramsTool', Exec) {
+    inputs.file('docs/iql/requirements.txt')
+    outputs.dir(work.map { it.dir('python') })
+    commandLine python, '-m', 'pip', 'install', '--disable-pip-version-check', '--no-deps',
+            '--require-hashes', '--target', work.get().dir('python'), '--upgrade', '-r', 'docs/iql/requirements.txt'
+}
+
+tasks.register('iqlDocs', Exec) {
+    group = 'documentation'
+    description = 'Verify IQL examples and build the German HTML and PDF reference.'
+    dependsOn 'iqlDiagramsTool', ':interlis-explorer:test'
+    environment 'PYTHONPATH', work.get().dir('python').asFile.absolutePath
+    commandLine python, 'tools/iql.py', biblios.absolutePath, project.version.toString()
+}
