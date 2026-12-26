@@ -18,6 +18,8 @@ for (const [source, target] of [
   [web + 'xtf/xtf.wasm', 'xtf.wasm'],
   [web + 'generated/teavm/wasm-gc/interlis-compiler.wasm-runtime.js', 'runtime.js'],
   ['../../interlis-browser-catalog/build/catalog.json', 'catalog.json'],
+  ['../../testdata/reference/iox/quartier/Quartier.ili', 'examples/Quartier.ili'],
+  ['../../testdata/reference/iox/quartier/quartier.xtf', 'examples/Quartier.xtf'],
   [fixtures + 'RelationsDemo.ili', 'RelationsDemo.ili'],
   [fixtures + 'relations-demo.xtf', 'relations-demo.xtf'],
   [ui + 'index.html', 'index.html'],

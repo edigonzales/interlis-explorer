@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="urn:example:Wetterstation">
+  <i:headersection>
+    <i:models><i:model>Wetterstation</i:model></i:models>
+    <i:sender>INTERLIS Explorer – fiktive Beispieldaten</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Daten i:bid="b1">
+      <Messung i:tid="m1"><Uhrzeit>08:00</Uhrzeit><Temperatur>12</Temperatur></Messung>
+      <Messung i:tid="m2"><Uhrzeit>12:00</Uhrzeit></Messung>
+      <Messung i:tid="m3"><Uhrzeit>16:00</Uhrzeit><Temperatur>19</Temperatur></Messung>
+    </Daten>
+  </i:datasection>
+</i:transfer>

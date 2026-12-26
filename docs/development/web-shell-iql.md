@@ -2,8 +2,17 @@
 
 Die [Buildanleitung](build.md#iql-terminal-ap816) beschreibt den lokalen
 Build. Die [Sprachreferenz](../iql/index.adoc) gilt auch für den gemeinsamen
-Binder der Web Shell. Als Einstieg über **Beispiele → Baumkataster** die
-beiden Abfragen ausführen lassen, dann am Prompt eingeben.
+Binder der Web Shell. **Beispiele → Quartier am Rainweg (IQL-Doku)** lädt
+[Modell und Transferdatei](../../testdata/reference/iox/quartier/) aus
+[dem Handbuch](../iql/quartier.adoc). Die erste Abfrage zeigt die Scheune
+und beide Wohnhäuser nach Baujahr. Die zweite zählt die Eingänge je
+Gebäude (0, 1 und 2).
+
+**Wetterstation** zeigt drei Messzeitpunkte. Um 12 Uhr fehlt die Temperatur
+(`MISSING`). Deshalb liefert `COUNT(*)` drei und `COUNT(Temperatur)` zwei.
+
+Unter **Beispiele → Baumkataster** die beiden Abfragen ausführen lassen,
+dann am Prompt eingeben.
 
 ```text
 SELECT Standort, Baumart FROM Baum WHERE Pflanzjahr < 1970;

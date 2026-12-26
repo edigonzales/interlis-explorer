@@ -1,0 +1,11 @@
+INTERLIS 2.4;
+MODEL Wetterstation AT "https://example.org" VERSION "1" =
+  XMLNS "urn:example:Wetterstation";
+  TOPIC Daten =
+    CLASS Messung =
+      Uhrzeit : MANDATORY TEXT*5;
+      !! Lufttemperatur in Grad Celsius
+      Temperatur : -60..60;
+    END Messung;
+  END Daten;
+END Wetterstation.

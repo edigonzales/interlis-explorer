@@ -1,5 +1,16 @@
 export const examples = [
   [
+    'Quartier',
+    'Quartier am Rainweg (IQL-Doku)',
+    [
+      ['Welche Gebäude stehen am Rainweg?', 'SELECT Name, Baujahr FROM Gebaeude ORDER BY Baujahr'],
+      [
+        'Wie viele Eingänge hat jedes Gebäude?',
+        'SELECT Name, ELEMENT_COUNT(Eingaenge) AS Anzahl FROM Gebaeude ORDER BY Baujahr',
+      ],
+    ],
+  ],
+  [
     'Baumkataster',
     'Baumkataster',
     [
@@ -10,17 +21,6 @@ export const examples = [
       [
         'Wo stehen Linden?',
         'SELECT Standort, Pflanzjahr FROM Baum WHERE Baumart == "Linde" ORDER BY Standort',
-      ],
-    ],
-  ],
-  [
-    'Schulen',
-    'Schulen und Gemeinden',
-    [
-      ['Welche Schulen sind am grössten?', 'SELECT Schulname, Kinder FROM Schule ORDER BY Kinder DESC'],
-      [
-        'In welcher Gemeinde liegt die Schule?',
-        'SELECT s->Schulname, s->gemeindeRef->Ortsname FROM Schule s',
       ],
     ],
   ],
@@ -68,13 +68,16 @@ export const examples = [
     ],
   ],
   [
-    'Grundstuecke',
-    'Grundstücke',
+    'Wetterstation',
+    'Wetterstation',
     [
-      ['Welche Parzellen haben einen Mittelpunkt?', 'SELECT Nummer, Mittelpunkt FROM Parzelle'],
       [
-        'Welche Mittelpunkte liegen im Kartenausschnitt?',
-        'SELECT Nummer FROM Parzelle WHERE INTERSECTS(Mittelpunkt, BOX(2605900,1227400,2606200,1227600))',
+        'Wann wurde welche Temperatur in °C gemessen?',
+        'SELECT Uhrzeit, Temperatur FROM Messung ORDER BY Uhrzeit',
+      ],
+      [
+        'Für wie viele Messzeitpunkte liegt eine Temperatur vor?',
+        'SELECT COUNT(*) AS Messzeitpunkte, COUNT(Temperatur) AS Messwerte FROM Messung',
       ],
     ],
   ],

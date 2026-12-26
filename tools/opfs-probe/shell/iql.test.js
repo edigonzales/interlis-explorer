@@ -178,7 +178,31 @@ test('TeaVM IQL cursor and model completion after EOF', async (t) => {
     });
     assert.deepEqual(result, ['QuotaExceededError', []]);
   });
-  for (const [name, , queries] of examples)
+  const additionalFixtures = [
+    [
+      'Schulen',
+      'Schulen und Gemeinden',
+      [
+        ['Welche Schulen sind am grössten?', 'SELECT Schulname, Kinder FROM Schule ORDER BY Kinder DESC'],
+        [
+          'In welcher Gemeinde liegt die Schule?',
+          'SELECT s->Schulname, s->gemeindeRef->Ortsname FROM Schule s',
+        ],
+      ],
+    ],
+    [
+      'Grundstuecke',
+      'Grundstücke',
+      [
+        ['Welche Parzellen haben einen Mittelpunkt?', 'SELECT Nummer, Mittelpunkt FROM Parzelle'],
+        [
+          'Welche Mittelpunkte liegen im Kartenausschnitt?',
+          'SELECT Nummer FROM Parzelle WHERE INTERSECTS(Mittelpunkt, BOX(2605900,1227400,2606200,1227600))',
+        ],
+      ],
+    ],
+  ];
+  for (const [name, , queries] of [...examples, ...additionalFixtures])
     await t.test(name, async () => {
       const output = await page.evaluate(
         async ([name, queries]) => {
@@ -202,6 +226,12 @@ test('TeaVM IQL cursor and model completion after EOF', async (t) => {
         [name, queries],
       );
       switch (name) {
+        case 'Quartier':
+          assert.deepEqual(output, [[3, ['Scheune', '1910']], [3, ['Scheune', '0']]]);
+          break;
+        case 'Wetterstation':
+          assert.deepEqual(output, [[3, ['08:00', '12']], [1, ['3', '2']]]);
+          break;
         case 'Baumkataster':
           assert.deepEqual(
             output.map((r) => r[0]),

@@ -22,11 +22,11 @@ test('IQL terminal, automatic completion, history and object inspection', async 
     await page.keyboard.press('Enter');
     await page.waitForSelector('#prompt:not([aria-busy]):visible');
   }
-  async function example(name) {
+  async function example(name, tableCount = 2) {
     await page.click('summary');
     await page.getByRole('button', { name, exact: true }).click();
-    await page.waitForSelector('#prompt:not([aria-busy]):visible');
-    assert.equal(await log.locator('table').count(), 2, await log.innerText());
+    await page.waitForSelector('#prompt:not([aria-busy]):visible', { timeout: 30000 });
+    assert.equal(await log.locator('table').count(), tableCount, await log.innerText());
   }
   assert.equal(await page.title(), 'INTERLIS Explorer | IQL');
   assert.equal(await log.locator('pre').first().innerText(), 'INTERLIS Explorer | IQL');
@@ -118,6 +118,26 @@ test('IQL terminal, automatic completion, history and object inspection', async 
     assert.equal(await tab.evaluate(() => window.opener), null);
     await tab.close();
   }
+  const menu = [
+    'Quartier am Rainweg (IQL-Doku)',
+    'Baumkataster',
+    'Bibliothek',
+    'Gebäude und Wohnungen',
+    'Veloverleih',
+    'Wetterstation',
+  ];
+  assert.deepEqual(await page.locator('#menu button').allTextContents(), menu);
+  await example(menu[0]);
+  assert.deepEqual(await log.locator('tbody td').allTextContents(), [
+    'Scheune', '1910', 'Linde', '1970', 'Hof', '2020',
+    'Scheune', '0', 'Linde', '1', 'Hof', '2',
+  ]);
+  await example('Bibliothek');
+  await example('Veloverleih', 3);
+  await example('Wetterstation');
+  assert.deepEqual(await log.locator('tbody td').allTextContents(), [
+    '08:00', '12', '12:00', 'MISSING', '16:00', '19', '3', '2',
+  ]);
   await example('Baumkataster');
   await enter('.help');
   assert.equal(await help.innerText(), reference);
