@@ -44,7 +44,7 @@ dependencies {
     pluginRuntime project(':interlis-explorer')
     pluginRuntime "guru.interlis:interlis-model:$interlisVersion"
     pluginRuntime "guru.interlis:interlis-repository:$interlisVersion"
-    pluginRuntime "guru.interlis:interlis-transfer:$interlisVersion"
+    pluginRuntime "guru.interlis:interlis-transfer:$transferVersion"
     pluginTestCompile platform(libs.junit.bom)
     pluginTestCompile 'org.junit.jupiter:junit-jupiter-api'
     pluginTestRuntime 'org.junit.jupiter:junit-jupiter-engine'

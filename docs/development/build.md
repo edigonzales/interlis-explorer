@@ -25,6 +25,7 @@ beschreibt den automatischen Download, das lokale Target und die isolierte Testi
 | `--include-build ../interlis-compiler` | Ersetzt die Compiler- und Transferbibliotheken durch den lokalen Checkout. |
 | `-PinterlisVersion=0.2.0-SNAPSHOT` | Wählt den Compiler-Snapshot für alle drei Teilprojekte. |
 | `--include-build ../interlis-validator` | Bezieht das Validierungs-SDK und die JTS-Engine für Swing aus dem lokalen Checkout. |
+| `-PtransferVersion=0.3.0-SNAPSHOT` | Wählt Transferkern und XTF unabhängig vom Compiler. |
 | `-PvalidatorVersion=0.2.0-SNAPSHOT` | Wählt den Validator-Snapshot unabhängig vom Compiler. |
 | `--refresh-dependencies` | Prüft die verfügbaren Maven-Snapshots erneut, etwa nach einer SDK-Publikation. |
 | `-PdbeaverHome=/pfad` | Vorhandenes CE-26.2.4-Target mit `plugins/` und `configuration/`. Vorrang vor `DBEAVER_HOME`. Fehlen beide, lädt Gradle das passende Archiv und prüft dessen SHA-256. |

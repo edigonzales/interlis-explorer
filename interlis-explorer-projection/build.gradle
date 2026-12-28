@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     api "guru.interlis:interlis-model:$interlisVersion"
-    api "guru.interlis:interlis-transfer:$interlisVersion"
+    api "guru.interlis:interlis-transfer:$transferVersion"
     implementation 'com.google.code.gson:gson:2.14.0'
 }
 

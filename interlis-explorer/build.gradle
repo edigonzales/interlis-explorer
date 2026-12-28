@@ -6,10 +6,10 @@ dependencies {
     implementation project(':interlis-explorer-projection')
     api "guru.interlis:interlis-model:$interlisVersion"
     api "guru.interlis:interlis-repository:$interlisVersion"
-    api "guru.interlis:interlis-transfer:$interlisVersion"
+    api "guru.interlis:interlis-transfer:$transferVersion"
     implementation "guru.interlis:interlis-compiler:$interlisVersion"
     implementation "guru.interlis:interlis-workspace:$interlisVersion"
-    implementation "guru.interlis:interlis-xtf:$interlisVersion"
+    implementation "guru.interlis:interlis-xtf:$transferVersion"
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.duckdb:duckdb_jdbc:2.0.1.0'
 }

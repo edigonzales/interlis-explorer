@@ -11,7 +11,7 @@ application {
 dependencies {
     implementation "guru.interlis:interlis-model:$interlisVersion"
     implementation "guru.interlis:interlis-repository:$interlisVersion"
-    implementation "guru.interlis:interlis-transfer:$interlisVersion"
+    implementation "guru.interlis:interlis-transfer:$transferVersion"
     implementation project(':interlis-explorer')
     implementation "guru.interlis:interlis-validation:$validatorVersion"
     implementation "guru.interlis:interlis-validation-jts:$validatorVersion"
