@@ -37,6 +37,7 @@ const marks = StateField.define({
 let timer;
 const colorInput = EditorView.updateListener.of((update) => {
   if (!update.docChanged) return;
+  finishIntro();
   clearTimeout(timer);
   const doc = update.state.doc;
   if (!doc.length || doc.length > 64000) return;
@@ -79,6 +80,36 @@ function welcome() {
   const hint = node('pre', 'XTF importieren oder ein Beispiel wählen.  ', 'dim');
   hint.append(node('span', '.help', 'keyword'), ' für Hilfe.');
   log.append(hint);
+}
+function startIntro() {
+  const intro = log.querySelector('.intro');
+  const numbers = [4, 8, 15, 16, 23, 42];
+  let count = 0;
+  // A slow font request must not hold up the welcome text.
+  let timeout = setTimeout(finish, 1000);
+  function finish() {
+    if (!intro.isConnected) return;
+    clearTimeout(timeout);
+    intro.remove();
+    welcome();
+  }
+  function advance() {
+    // Reset and import replace the log, even while the font is loading.
+    if (!intro.isConnected) return;
+    if (count < numbers.length) {
+      intro.append((count ? ' ' : '') + numbers[count++]);
+      timeout = setTimeout(advance, 300);
+    } else {
+      intro.append('\nready');
+      timeout = setTimeout(finish, 600);
+    }
+  }
+  document.fonts.load('1em DotMatrix').then((faces) => {
+    clearTimeout(timeout);
+    if (faces.length) advance();
+    else finish();
+  }, finish);
+  return finish;
 }
 function echo(text) {
   const pre = node('pre');
@@ -447,5 +478,5 @@ window.addEventListener('pagehide', () => {
   language?.close();
   session?.close();
 });
-welcome();
+const finishIntro = startIntro();
 focus();

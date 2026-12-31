@@ -9,6 +9,10 @@ const duck = 'node_modules/@duckdb/duckdb-wasm/dist/';
 const fixtures = '../../testdata/reference/iox/ili24/';
 await mkdir(out, { recursive: true });
 await cp('shell/fonts', out + '/fonts', { recursive: true });
+if (ui === 'shell/') {
+  for (const file of ['DotMatrixMono-Regular.ttf', 'DotMatrixMono-OFL.txt'])
+    await copyFile('../../docs/iql/pdf/fonts/' + file, out + '/fonts/' + file);
+}
 await cp('shell/examples', out + '/examples', { recursive: true });
 await copyFile('../../interlis-dbeaver/icons/interlis-database-large.svg', out + '/logo.svg');
 await cp(web + 'web', out, { recursive: true });

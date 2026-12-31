@@ -3,6 +3,77 @@ import assert from 'node:assert/strict';
 import { context } from 'esbuild';
 import { launchBrowser } from './test-browser.js';
 
+test('IQL startup sequence, interruption and missing font', async (t) => {
+  const server = await context({ write: false });
+  const { port } = await server.serve({ servedir: 'build/shell', host: '127.0.0.1', port: 0 });
+  t.after(() => server.dispose());
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7000);
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  await page.goto('http://127.0.0.1:' + port);
+  const log = page.locator('#grid');
+  const intro = log.locator('.intro');
+  const promptOpacity = () => page.locator('#prompt').evaluate((el) => getComputedStyle(el).opacity);
+  const title = log.getByText('INTERLIS Explorer | IQL', { exact: true });
+  const font = (locator) => locator.evaluate((el) => getComputedStyle(el).fontFamily);
+  await intro.filter({ hasText: /^4$/ }).waitFor();
+  assert.match(await font(intro), /^DotMatrix/);
+  for (const text of ['4', '4 8', '4 8 15', '4 8 15 16', '4 8 15 16 23', '4 8 15 16 23 42']) {
+    assert.equal(await log.innerText(), text);
+    assert.equal(await promptOpacity(), '0');
+    await page.clock.runFor(300);
+  }
+  assert.equal(await log.innerText(), '4 8 15 16 23 42\nready');
+  await page.clock.runFor(599);
+  assert.equal(await promptOpacity(), '0');
+  assert.equal(await log.innerText(), '4 8 15 16 23 42\nready');
+  await page.clock.runFor(1);
+  assert.equal(await intro.count(), 0);
+  assert.equal(await promptOpacity(), '1');
+  assert.match(await font(title), /^OpenMono/);
+  const welcome = await log.innerText();
+
+  await page.reload();
+  await intro.waitFor();
+  await page.keyboard.insertText('.help');
+  assert.equal(await promptOpacity(), '1');
+  assert.equal(await log.innerText(), welcome);
+  assert.equal(await page.locator('.cm-content').innerText(), '.help');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(2500);
+  assert.equal(await log.locator('.help').count(), 1);
+  assert.equal(await title.count(), 1);
+
+  await page.reload();
+  await intro.waitFor();
+  await page.click('#reset');
+  assert.equal(await log.innerText(), welcome);
+  await page.clock.runFor(2500);
+  assert.equal(await log.innerText(), welcome);
+
+  await page.reload();
+  await intro.waitFor();
+  await page.click('summary');
+  await page.getByRole('button', { name: 'Bibliothek' }).click();
+  assert.equal(await intro.count(), 0);
+  await page.waitForSelector('#prompt:visible', { timeout: 30000 });
+  await page.clock.runFor(2500);
+  assert.equal(await log.locator('table').count(), 2, await log.innerText());
+  assert.equal(await title.count(), 1);
+  // OPFS cleanup can retry on a timer after the database closes.
+  await page.clock.resume();
+  await page.click('#reset');
+  await page.waitForSelector('#prompt:visible');
+
+  await page.route('**/DotMatrixMono-Regular.ttf', (route) => route.abort());
+  await page.reload();
+  await title.waitFor();
+  assert.equal(await log.innerText(), welcome);
+});
+
 test('IQL terminal, automatic completion, history and object inspection', async (t) => {
   const server = await context({ write: false });
   const { port } = await server.serve({ servedir: 'build/shell', host: '127.0.0.1', port: 0 });
@@ -29,6 +100,7 @@ test('IQL terminal, automatic completion, history and object inspection', async 
     assert.equal(await log.locator('table').count(), tableCount, await log.innerText());
   }
   assert.equal(await page.title(), 'INTERLIS Explorer | IQL');
+  await log.getByText('INTERLIS Explorer | IQL', { exact: true }).waitFor();
   assert.equal(await log.locator('pre').first().innerText(), 'INTERLIS Explorer | IQL');
   const version = log.locator('pre').nth(1);
   const banner = await version.innerText();

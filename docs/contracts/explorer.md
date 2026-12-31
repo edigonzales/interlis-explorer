@@ -712,7 +712,14 @@ sind explizite Prüfungen ausserhalb des JVM-Builds.
 
 ## IQL Web Shell v1 (AP8–16)
 
-Die zweite Konsolenzeile zeigt beim Start und nach `.reset` die Explorer-Version
+Bei jedem Laden der Seite erscheint zuerst `4 8 15 16 23 42` in DotMatrix Mono.
+Alle 300 ms kommt eine Zahl hinzu, danach folgt `ready` in der nächsten Zeile.
+Beide Zeilen erscheinen in Grau. Nach weiteren 600 ms verschwinden sie
+gemeinsam und der Starttext in OpenMono erscheint mit dem Eingabeprompt.
+Eine Eingabe beendet das Intro sofort. «Neu», `.reset` und Importe zeigen
+direkt den Starttext. Dasselbe gilt, wenn die Schrift nicht rechtzeitig lädt.
+
+Die zweite Zeile des Starttexts zeigt die Explorer-Version
 aus `gradle.properties`. Der Web-Build ergänzt bei verfügbarer Git-Revision
 die ersten acht Hexzeichen in Klammern und bei lokalen Änderungen den Zusatz
 `-dirty`. Auch neue, nicht ignorierte Dateien zählen als Änderungen.

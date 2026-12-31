@@ -4,6 +4,10 @@
   font-weight: 100 900;
 }
 @font-face {
+  font-family: DotMatrix;
+  src: url(/fonts/DotMatrixMono-Regular.ttf);
+}
+@font-face {
   font-family: OpenMono;
   src: url(/fonts/OpenMono-Regular.ttf);
 }
@@ -158,6 +162,20 @@ pre {
   margin: 0;
   font: inherit;
   white-space: pre-wrap;
+}
+.intro {
+  font-family: DotMatrix, monospace;
+  color: #3b4046;
+  min-height: 2lh;
+  white-space: pre;
+}
+.dark .intro {
+  color: #9ca4af;
+}
+/* Keep keyboard focus so the first keystroke can skip the intro. */
+#grid:has(.intro) ~ #prompt {
+  opacity: 0;
+  pointer-events: none;
 }
 #prompt {
   align-items: flex-start;

@@ -183,7 +183,7 @@ SELECT s->Schulname, s->gemeindeRef->Ortsname FROM Schule s;
 .help
 ```
 
-Der Web-Build enthält Inter Variable und [OpenMono 1.002](https://github.com/anomalyco/openmono/releases/tag/v1.002)
+Der Web-Build enthält Inter Variable, DotMatrix Mono und [OpenMono 1.002](https://github.com/anomalyco/openmono/releases/tag/v1.002)
 samt OFL-Lizenzen. Logo und Beispiele liegen lokal. Die DuckDB-Erweiterungen
 JSON und Spatial können eine Netzwerkverbindung benötigen.
 
